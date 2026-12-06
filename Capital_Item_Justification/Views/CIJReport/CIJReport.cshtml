@@ -1,0 +1,225 @@
+﻿@model Capital_Item_Justification.ViewModels.CIJReportListViewModel
+
+<div class="card shadow-sm">
+
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">CIJ Completed Requests Report</h5>
+
+        <button type="button"
+                class="btn btn-success"
+                id="btnExport">
+            <i class="bi bi-file-earmark-excel"></i>
+            Export Excel
+        </button>
+    </div>
+
+    <div class="card-body">
+
+        <form asp-controller="CIJReport"
+              asp-action="Search"
+              method="get"
+              id="reportFilterForm">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-3">
+                    <label class="form-label">Department</label>
+                    <select id="DepartmentId"
+                            name="departmentId"
+                            class="form-select">
+                        <option value="">All Departments</option>
+
+                        @foreach (var item in ViewBag.Departments)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(item.Value == ViewBag.DepartmentId?.ToString())">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Location</label>
+                    <select id="LocationId"
+                            name="locationId"
+                            class="form-select">
+                        <option value="">All Locations</option>
+
+                        @foreach (var item in ViewBag.Locations)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(item.Value == ViewBag.LocationId?.ToString())">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">From Date</label>
+                    <input type="date"
+                           id="FromDate"
+                           name="fromDate"
+                           value="@ViewBag.FromDate"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">To Date</label>
+                    <input type="date"
+                           id="ToDate"
+                           name="toDate"
+                           value="@ViewBag.ToDate"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit"
+                            id="btnSearch"
+                            class="btn btn-primary">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+
+                    <a asp-controller="CIJReport"
+                       asp-action="Search"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+
+            </div>
+
+            <input type="hidden" name="page" value="1" />
+
+            <div class="d-flex justify-content-end align-items-center mt-3">
+
+                <label for="pageSize" class="mb-0 me-2">Show:</label>
+
+                <select id="pageSize"
+                        name="pageSize"
+                        class="form-select form-select-sm"
+                        style="width:80px;"
+                        onchange="this.form.submit()">
+
+                    <option value="10" selected="@(Model.Pagination.PageSize == 10)">10</option>
+                    <option value="25" selected="@(Model.Pagination.PageSize == 25)">25</option>
+                    <option value="50" selected="@(Model.Pagination.PageSize == 50)">50</option>
+
+                </select>
+
+            </div>
+
+        </form>
+
+        <hr />
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-striped table-hover">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>CIJ Number</th>
+                        <th>Request Date</th>
+                        <th>Requester</th>
+                        <th>Department</th>
+                        <th>Location</th>
+                        <th>Equipment</th>
+                        <th>Make</th>
+                        <th>Model</th>
+                        <th>Equipment Cost</th>
+                        <th>Approver</th>
+                        <th>Approver Role</th>
+                        <th>Approval Date</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (Model.ReportList != null && Model.ReportList.Any())
+                    {
+                        @foreach (var item in Model.ReportList)
+                        {
+                            <tr>
+                                <td>@item.CIJNumber</td>
+                                <td>@item.RequestDate.ToString("dd-MMM-yyyy")</td>
+                                <td>@item.RequesterName</td>
+                                <td>@item.DepartmentName</td>
+                                <td>@item.LocationName</td>
+                                <td>@item.EquipmentName</td>
+                                <td>@item.Make</td>
+                                <td>@item.Model</td>
+                                <td>@($"₹ {item.EquipmentCost:N2}")</td>
+                                <td>@item.ApproverName</td>
+                                <td>@item.ApproverRole</td>
+                                <td>@item.ApprovalActionDate?.ToString("dd-MMM-yyyy")</td>
+                                <td>@item.ApproverRemarks</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="13" class="text-center text-muted">
+                                No completed CIJ requests found.
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+            <partial name="_Pagination" model="Model.Pagination" />
+
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        $(document).ready(function () {
+
+            $("#reportFilterForm").on("submit", function (e) {
+
+                var fromDate = $("#FromDate").val();
+                var toDate = $("#ToDate").val();
+
+                if (fromDate && toDate && fromDate > toDate) {
+                    e.preventDefault();
+                    alert("From Date cannot be greater than To Date.");
+                    return false;
+                }
+
+            });
+
+            $("#btnExport").click(function () {
+
+                var fromDate = $("#FromDate").val();
+                var toDate = $("#ToDate").val();
+
+                if (fromDate && toDate && fromDate > toDate) {
+                    alert("From Date cannot be greater than To Date.");
+                    return;
+                }
+
+                var params = $.param({
+                    departmentId: $("#DepartmentId").val(),
+                    locationId: $("#LocationId").val(),
+                    fromDate: fromDate,
+                    toDate: toDate
+                });
+
+                window.location.href =
+                    '/CIJReport/ExportExcel?' + params;
+
+            });
+
+        });
+    </script>
+
+}

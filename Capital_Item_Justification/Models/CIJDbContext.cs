@@ -59,6 +59,8 @@ public partial class CIJDbContext : IdentityDbContext<ApplicationUser, Applicati
     public virtual DbSet<CijEmailConfiguration> CijEmailConfigurations { get; set; }
 
     public virtual DbSet<CijUserRoleAssignment> CijUserRoleAssignments { get; set; }
+
+    public DbSet<CIJDetailedReportViewModel> CIJDetailedReports { get; set; }
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.UseSqlServer("Name=ConnectionStrings:CIJConnection");
 
@@ -75,7 +77,7 @@ public partial class CIJDbContext : IdentityDbContext<ApplicationUser, Applicati
         modelBuilder.Entity<TotalCountDashboardViewModel>().HasNoKey().ToView(null);
         modelBuilder.Entity<EmailViewModel>().HasNoKey();
         modelBuilder.Entity<UpcomingRequestsViewModel>().HasNoKey();
-        
+        modelBuilder.Entity<CIJDetailedReportViewModel>().HasNoKey();
 
         modelBuilder.Entity<CijUserRoleAssignment>(entity =>
         {
@@ -112,11 +114,11 @@ public partial class CIJDbContext : IdentityDbContext<ApplicationUser, Applicati
             entity.Property(e => e.CreatedOn).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
-        entity.HasOne(e => e.Role)
-        .WithMany()
-        .HasForeignKey(e => e.RoleId)
-        .HasPrincipalKey(e => e.Id)
-        .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Role)
+            .WithMany()
+            .HasForeignKey(e => e.RoleId)
+            .HasPrincipalKey(e => e.Id)
+            .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<CijFunctionHeadDepartment>(entity =>
