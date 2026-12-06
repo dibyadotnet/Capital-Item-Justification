@@ -31,4 +31,9 @@ public partial class CijProject
 
     [Column(TypeName = "datetime")]
     public DateTime? ModifiedDate { get; set; }
+    [StringLength(450)]
+    public string? ProjectDirectorId { get; set; }
+
+    [StringLength(450)]
+    public string? ProjectManagerId { get; set; }
 }

@@ -4,11 +4,16 @@
 
     <div class="card shadow-sm">
 
-        <div class="card-header">
+        <div class="card-header d-flex align-items-center">
             <h5 class="mb-0">
                 <i class="bi bi-kanban"></i>
-                Add Project
+                @(Model.ProjectId > 0 ? "Edit Project": "Add Project")
             </h5>
+            <a asp-action="GetProjects"
+               class="btn btn-outline-secondary btn-sm ms-auto">
+                <i class="bi bi-arrow-left"></i>
+                Back
+            </a>
         </div>
 
         <div class="card-body">
@@ -32,11 +37,41 @@
                         <span asp-validation-for="ProjectName" class="text-danger"></span>
                     </div>
                 </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="ProjectDirectorId" class="form-label">Project Director</label>
+                        <select asp-for="ProjectDirectorId" class="form-select">
+                            <option value="">-- Select --</option>
+                            @foreach (var item in ViewBag.ProjectDirectors)
+                            {
+                                <option value="@item.Value"
+                                        selected="@(item.Value == ViewBag.ProjectDirectorId?.ToString())">
+                                    @item.Text
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="ProjectDirectorId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ProjectManagerId" class="form-label">Project Manager</label>
+                        <select asp-for="ProjectManagerId" class="form-select">
+                            <option value="">-- Select --</option>
+                            @foreach (var item in ViewBag.ProjectManagers)
+                            {
+                                <option value="@item.Value"
+                                        selected="@(item.Value == ViewBag.ProjectManagerId?.ToString())">
+                                    @item.Text
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="ProjectManagerId" class="text-danger"></span>
+                    </div>
+                </div>
 
                 <div class="mt-4">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-check-circle"></i>
-                        Save
+                        @(Model.ProjectId > 0 ? "Update" : "Save")
                     </button>
                     <a asp-action="GetProjects" class="btn btn-secondary">
                         Cancel

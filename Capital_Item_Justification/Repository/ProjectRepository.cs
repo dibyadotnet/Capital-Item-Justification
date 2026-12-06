@@ -17,13 +17,25 @@ namespace Capital_Item_Justification.Repository
 
         public async Task<List<ProjectViewModel>> GetAllAsync()
         {
-            return await _context.CijProjects.Select(x => new ProjectViewModel()
-            {
-                ProjectId = x.ProjectId,
-                ProjectCode = x.ProjectCode,
-                ProjectName=x.ProjectName,
-                IsActive = x.IsActive,
-            }).OrderBy(x => x.ProjectCode).ToListAsync();
+            return await (
+                from project in _context.CijProjects
+                join director in _context.Users
+                    on project.ProjectDirectorId equals director.Id into directorGroup
+                from director in directorGroup.DefaultIfEmpty()
+                join manager in _context.Users
+                    on project.ProjectManagerId equals manager.Id into managerGroup
+                from manager in managerGroup.DefaultIfEmpty()
+                select new ProjectViewModel
+                {
+                    ProjectId = project.ProjectId,
+                    ProjectCode = project.ProjectCode,
+                    ProjectName = project.ProjectName,
+                    IsActive = project.IsActive,
+                    ProjectDirectorId = project.ProjectDirectorId,
+                    ProjectDirectorName = director != null ? director.FullName : "",
+                    ProjectManagerId = project.ProjectManagerId,
+                    ProjectManagerName = manager != null ? manager.FullName : ""
+                }).ToListAsync();
         }
 
         public async Task<ProjectViewModel?> GetByIdAsync(int id)
@@ -34,6 +46,8 @@ namespace Capital_Item_Justification.Repository
                 ProjectCode = x.ProjectCode,
                 ProjectName = x.ProjectName,
                 IsActive = x.IsActive,
+                ProjectDirectorId = x.ProjectDirectorId,
+                ProjectManagerId = x.ProjectManagerId
             }).OrderBy(x => x.ProjectCode).FirstOrDefaultAsync();
         }
 
@@ -45,6 +59,8 @@ namespace Capital_Item_Justification.Repository
             entity.IsActive = true;
             entity.CreatedBy = userId;
             entity.CreatedDate = DateTime.Now;
+            entity.ProjectDirectorId = vm.ProjectDirectorId;
+            entity.ProjectManagerId = vm.ProjectManagerId;
 
             await _context.CijProjects.AddAsync(entity);
             await _context.SaveChangesAsync();
@@ -60,6 +76,8 @@ namespace Capital_Item_Justification.Repository
             entity.ProjectCode = vm.ProjectCode;
             entity.ModifiedBy = userId;
             entity.ModifiedDate = DateTime.Now;
+            entity.ProjectDirectorId = vm.ProjectDirectorId;
+            entity.ProjectManagerId = vm.ProjectManagerId;
 
             _context.CijProjects.Update(entity);
             await _context.SaveChangesAsync();

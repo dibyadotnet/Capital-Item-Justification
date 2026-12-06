@@ -137,6 +137,9 @@ builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 
 builder.Services.AddScoped<ICIJPdfService, CIJPdfService>();
 
+builder.Services.AddScoped<ICIJReportService,CIJReportService>();
+builder.Services.AddScoped<ICIJReportRepository, CIJReportRepository>();
+
 builder.Services.AddScoped<
     IFunctionHeadDepartmentService,
     FunctionHeadDepartmentService>();
