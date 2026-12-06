@@ -129,9 +129,7 @@
                             <th>Name</th>
                             <th>Email</th>
                             <th>Employee Code</th>
-                           @*  <th>Department</th> *@
                             <th>Role</th>
-                            @*  <th>Location</th> *@
                             <th>Status</th>
                             <th width="170">Action</th>
                         </tr>
@@ -139,94 +137,103 @@
                     </thead>
 
                     <tbody>
-
-                        @foreach (var user in Model.Users)
+                        @if (Model.Users != null && Model.Users.Any())
                         {
-                            <tr>
-                                <td>
-                                    @user.FullName
-                                </td>
-                                <td>
-                                    @user.Email
-                                </td>
-                                <td>
-                                    @user.EmployeeCode
-                                </td>
-                               @*  <td>
-                                    @user.DepartmentCount
-                                </td> *@
-                                <td>
-                                    @user.RoleCount
-                                    @(user.RoleCount == 1 ? "Role" : "Roles")
-                                </td>
-                                @*  <td>
+                            @foreach (var user in Model.Users)
+                            {
+                                <tr>
+                                    <td>
+                                        @user.FullName
+                                    </td>
+                                    <td>
+                                        @user.Email
+                                    </td>
+                                    <td>
+                                        @user.EmployeeCode
+                                    </td>
+                                    @*  <td>
+                            @user.DepartmentCount
+                            </td> *@
+                                    <td>
+                                        @user.RoleCount
+                                        @(user.RoleCount == 1 ? "Role" : "Roles")
+                                    </td>
+                                    @*  <td>
                             @user.LocationName
                             </td> *@
-                                <td>
-                                    @if (user.IsActive)
-                                    {
-                                        <span class="badge bg-success">
-                                            Active
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger">
-                                            Inactive
-                                        </span>
-                                    }
+                                    <td>
+                                        @if (user.IsActive)
+                                        {
+                                            <span class="badge bg-success">
+                                                Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                Inactive
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (user.IsActive)
+                                        {
+                                            <a asp-action="EditUser" title="Edit User"
+                                               asp-route-id="@user.Id"
+                                               class="btn btn-sm btn-primary btn-edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                        <form asp-action="ToggleStatus" onsubmit="return confirm('Are you sure you want to change this User status?');"
+                                              method="post"
+                                              class="d-inline">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@user.Id" />
+
+                                            <button type="submit" title="Manage Status"
+                                                    class="btn btn-sm btn-warning btn-edit">
+                                                <i class="bi bi-toggle-on"></i>
+
+                                            </button>
+
+                                        </form>
+                                        @if (user.IsActive)
+                                        {
+                                            <a asp-action="ManageRoles"
+                                               asp-route-id="@user.Id"
+                                               class="btn btn-sm btn-success btn-edit"
+                                               title="Manage Roles">
+
+                                                <i class="bi bi-person-check"></i>
+
+                                            </a>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-primary btn-edit manage-assignments"
+                                                    data-id="@user.Id"
+                                                    data-full-name="@user.FullName"
+                                                    data-employee-code="@user.EmployeeCode"
+                                                    title="Manage Role & Department Assignments">
+                                                <i class="bi bi-diagram-3"></i>
+                                            </button>
+                                        }
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    No Users found.
                                 </td>
-
-                                <td>
-                                    @if (user.IsActive)
-                                    {
-                                        <a asp-action="EditUser" title="Edit User"
-                                           asp-route-id="@user.Id"
-                                           class="btn btn-sm btn-primary btn-edit">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                    }
-                                    <form asp-action="ToggleStatus" onsubmit="return confirm('Are you sure you want to change this User status?');"
-                                          method="post"
-                                          class="d-inline">
-
-                                        @Html.AntiForgeryToken()
-
-                                        <input type="hidden"
-                                               name="id"
-                                               value="@user.Id" />
-
-                                        <button type="submit" title="Manage Status"
-                                                class="btn btn-sm btn-warning btn-edit">
-                                            <i class="bi bi-toggle-on"></i>
-
-                                        </button>
-
-                                    </form>
-                                    @if (user.IsActive)
-                                    {
-                                        <a asp-action="ManageRoles"
-                                           asp-route-id="@user.Id"
-                                           class="btn btn-sm btn-success btn-edit"
-                                           title="Manage Roles">
-
-                                            <i class="bi bi-person-check"></i>
-
-                                        </a>
-                                        <button type="button"
-                                                class="btn btn-sm btn-primary btn-edit manage-assignments"
-                                                data-id="@user.Id"
-                                                data-full-name="@user.FullName"
-                                                data-employee-code="@user.EmployeeCode"
-                                                title="Manage Role & Department Assignments">
-                                            <i class="bi bi-diagram-3"></i>
-                                        </button>
-                                    }
-                                </td>
-
                             </tr>
                         }
-
                     </tbody>
 
                 </table>
@@ -403,13 +410,13 @@
             const $tbody = $('#assignmentTableBody');
 
             $tbody.html(`
-                                        <tr>
-                                            <td colspan="5" class="text-center">
-                                                <span class="spinner-border spinner-border-sm"></span>
-                                                Loading assignments...
-                                            </td>
-                                        </tr>
-                                    `);
+                                                <tr>
+                                                    <td colspan="5" class="text-center">
+                                                        <span class="spinner-border spinner-border-sm"></span>
+                                                        Loading assignments...
+                                                    </td>
+                                                </tr>
+                                            `);
 
             $.ajax({
                 url: '@Url.Action("GetAssignments", "User")',
@@ -421,12 +428,12 @@
 
                     if (!assignments || assignments.length === 0) {
                         $tbody.html(`
-                                                    <tr>
-                                                        <td colspan="5" class="text-center text-muted">
-                                                            No assignments found. Click Add Assignment.
-                                                        </td>
-                                                    </tr>
-                                                `);
+                                                            <tr>
+                                                                <td colspan="5" class="text-center text-muted">
+                                                                    No assignments found. Click Add Assignment.
+                                                                </td>
+                                                            </tr>
+                                                        `);
                         return;
                     }
 
@@ -476,12 +483,12 @@
                     console.error('Failed to load assignments:', xhr.responseText);
 
                     $tbody.html(`
-                                                <tr>
-                                                    <td colspan="5" class="text-center text-danger">
-                                                        Unable to load assignments. Please try again.
-                                                    </td>
-                                                </tr>
-                                            `);
+                                                        <tr>
+                                                            <td colspan="5" class="text-center text-danger">
+                                                                Unable to load assignments. Please try again.
+                                                            </td>
+                                                        </tr>
+                                                    `);
                 }
             });
         }

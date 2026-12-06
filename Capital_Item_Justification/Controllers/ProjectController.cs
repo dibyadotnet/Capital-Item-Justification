@@ -3,7 +3,8 @@ using Capital_Item_Justification.Services.Interfaces;
 using Capital_Item_Justification.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 namespace Capital_Item_Justification.Controllers
 {
     public class ProjectController : Controller
@@ -11,11 +12,13 @@ namespace Capital_Item_Justification.Controllers
         private readonly IProjectService _service;
         private readonly ILogger<ProjectController> _logger;
         private readonly UserManager<ApplicationUser> _userManager;
-        public ProjectController(IProjectService service, ILogger<ProjectController> logger, UserManager<ApplicationUser> userManager)
+        private readonly CIJDbContext _cIJDbContext;
+        public ProjectController(IProjectService service, ILogger<ProjectController> logger, UserManager<ApplicationUser> userManager, CIJDbContext cIJDbContext)
         {
             _service = service;
             _logger = logger;
             _userManager = userManager;
+            _cIJDbContext = cIJDbContext;
         }
         public async Task<IActionResult> GetProjects(int page = 1, int pageSize = 10)
         {
@@ -56,11 +59,16 @@ namespace Capital_Item_Justification.Controllers
             return View(model);
         }
         [HttpGet]
-        public IActionResult AddProject()
+        public async Task<IActionResult> AddProject()
         {
             try
             {
                 ProjectViewModel vm = new ProjectViewModel();
+                var projectDirectorList = await GetProjectDirectors();
+                var projectMangerList = await GetProjectManagers();
+                ViewBag.ProjectDirectors = new SelectList(projectDirectorList, "ProjectDirectorId", "ProjectDirectorName");
+                ViewBag.ProjectManagers = new SelectList(projectMangerList, "ProjectManagerId", "ProjectManagerName");
+                
                 return View("AddProject", vm);
             }
             catch (Exception)
@@ -73,6 +81,11 @@ namespace Capital_Item_Justification.Controllers
         {
             try
             {
+                var projectDirectorList = await GetProjectDirectors();
+                var projectMangerList = await GetProjectManagers();
+                ViewBag.ProjectDirectors = new SelectList(projectDirectorList, "ProjectDirectorId", "ProjectDirectorName");
+                ViewBag.ProjectManagers = new SelectList(projectMangerList, "ProjectManagerId", "ProjectManagerName");
+
                 ProjectViewModel? vm = await _service.GetByIdAsync(id);
                 if (vm == null)
                     throw new InvalidOperationException();
@@ -155,6 +168,43 @@ namespace Capital_Item_Justification.Controllers
                 TempData["ToastType"] = "error";
                 throw;
             }
+        }
+        private async Task<List<ProjectViewModel>> GetProjectDirectors()
+        {
+            var results = await (
+        from user in _cIJDbContext.Users
+        join userRole in _cIJDbContext.UserRoles
+            on user.Id equals userRole.UserId
+        join role in _cIJDbContext.Roles
+            on userRole.RoleId equals role.Id
+        where role.Name == "Project Director" && user.IsActive && role.IsActive
+        orderby user.UserName
+        select new ProjectViewModel
+        {
+            ProjectDirectorId = user.Id,
+            ProjectDirectorName = user.FullName
+        }).ToListAsync();
+
+            return results;
+        }
+
+        private async Task<List<ProjectViewModel>> GetProjectManagers()
+        {
+            var results = await (
+        from user in _cIJDbContext.Users
+        join userRole in _cIJDbContext.UserRoles
+            on user.Id equals userRole.UserId
+        join role in _cIJDbContext.Roles
+            on userRole.RoleId equals role.Id
+        where role.Name == "Project Manager" && user.IsActive && role.IsActive
+        orderby user.UserName
+        select new ProjectViewModel
+        {
+            ProjectManagerId = user.Id,
+            ProjectManagerName = user.FullName
+        }).ToListAsync();
+
+            return results;
         }
     }
 }

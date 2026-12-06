@@ -9,5 +9,10 @@ namespace Capital_Item_Justification.ViewModels
         public string ProjectCode { get; set; } = null!;
         public string ProjectName { get; set; } = null!;
         public bool IsActive { get; set; }
+        [Required(ErrorMessage = "Please select Project Director.")]
+        public string? ProjectDirectorId { get; set; }
+        public string? ProjectDirectorName { get; set; }
+        public string? ProjectManagerId { get; set; }
+        public string? ProjectManagerName { get; set; }
     }
 }

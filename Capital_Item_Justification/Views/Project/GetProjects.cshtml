@@ -64,6 +64,8 @@
                             <th class="d-none"></th>
                             <th>Project Code</th>
                             <th>Project Name</th>
+                            <th>Project Director</th>
+                            <th>Project Manager</th>
                             <th>Status</th>
                             <th width="150">Action</th>
                         </tr>
@@ -79,6 +81,8 @@
                                 <td>
                                     @item.ProjectName
                                 </td>
+                                <td>@item.ProjectDirectorName</td>
+                                <td>@item.ProjectManagerName</td>
                                 <td>
                                     @if (item.IsActive)
                                     {
