@@ -18,6 +18,9 @@ namespace Capital_Item_Justification.ViewModels
         public bool IsActive { get; set; } = true;
         public int? ItemTypeId { get; set; }
         public string? ItemTypeName { get; set; }
+        public int? DepartmentId { get; set; }
+        public string? DepartmentName { get; set; }
         public IEnumerable<SelectListItem> ItemTypes { get; set; } = new List<SelectListItem>();
+        public IEnumerable<SelectListItem> DepartmentTypes { get; set; } = new List<SelectListItem>();
     }
 }

@@ -9,5 +9,7 @@
         public bool CanReject { get; set; }
         public bool CanQuery { get; set; }
         public string ItemTypeName { get; set; } = null!;
+        public DateOnly RequestDate { get; set; }
+        public decimal? TotalEquipmentCost { get; set; }
     }
 }

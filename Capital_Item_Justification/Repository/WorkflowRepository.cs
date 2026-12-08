@@ -3,6 +3,9 @@ using Capital_Item_Justification.Data;
 using Capital_Item_Justification.Models;
 using Capital_Item_Justification.Repository.Interfaces;
 using Capital_Item_Justification.ViewModels;
+using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.Office2016.Excel;
+using DocumentFormat.OpenXml.Spreadsheet;
 using Humanizer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -43,15 +46,14 @@ namespace Capital_Item_Justification.Repository
             var locationIdParam = new SqlParameter(
                 "@LocationId",
                 user.LocationId);
+            var userIdParam = new SqlParameter(
+               "@UserId",
+               user.Id);
 
             var result = await _context.Set<MyApprovalViewModel>()
-                .FromSqlRaw(
-                    "EXEC dbo.SP_GetMyApprovals @UserDepartmentId, @RoleIds, @LocationId",
-                    departmentParam,
-                    roleIdsParam,
-                    locationIdParam)
-                .AsNoTracking()
-                .ToListAsync();
+            .FromSqlRaw(
+                    "EXEC dbo.SP_GetMyApprovals @UserDepartmentId, @RoleIds, @LocationId,@UserId",
+                    departmentParam, roleIdsParam, locationIdParam, userIdParam).AsNoTracking().ToListAsync();
 
             var purchaseRole = await (from role in _context.Roles
                                       join roleId in roleIds
@@ -217,6 +219,8 @@ namespace Capital_Item_Justification.Repository
                 long transId = trans.TransactionId;
 
                 // 3. Create workflow approval
+                // Resolve next approver's department and location -12-Dec-2026
+                var approverAssignment = await GetNextApproverAssignmentAsync(roleDetail.Id, request.RequestDepartmentId, request.LocationId);
 
                 CijWorkflowApproval cijWorkflowApproval = new();
                 cijWorkflowApproval.TransactionId = transId;
@@ -231,8 +235,8 @@ namespace Capital_Item_Justification.Repository
                 cijWorkflowApproval.ActionDate = DateTime.Now;
                 cijWorkflowApproval.CreatedBy = model.userId;
                 cijWorkflowApproval.CreatedOn = DateTime.Now;
-                cijWorkflowApproval.DepartmentId = request.RequestDepartmentId;
-                cijWorkflowApproval.LocationId = request.LocationId;
+                cijWorkflowApproval.DepartmentId = approverAssignment.DepartmentId; //request.RequestDepartmentId;
+                cijWorkflowApproval.LocationId = approverAssignment.LocationId; //request.LocationId;
                 await _context.CijWorkflowApprovals.AddAsync(cijWorkflowApproval);
                 await _context.SaveChangesAsync();
                 long approvalId = cijWorkflowApproval.ApprovalId;
@@ -252,8 +256,8 @@ namespace Capital_Item_Justification.Repository
                 cijWorkflowApprovalHistory.CreatedBy = model.userId;
                 cijWorkflowApprovalHistory.CreatedOn = DateTime.Now;
                 cijWorkflowApprovalHistory.StepId = firstStep.WorkflowStepId;  //Requestor workflowstep ID
-                cijWorkflowApprovalHistory.DepartmentId = request.RequestDepartmentId;
-                cijWorkflowApprovalHistory.LocationId = request.LocationId;
+                cijWorkflowApprovalHistory.DepartmentId = approverAssignment.DepartmentId; //request.RequestDepartmentId;
+                cijWorkflowApprovalHistory.LocationId = approverAssignment.LocationId;//request.LocationId;
 
                 await _context.CijWorkflowApprovalHistories.AddAsync(cijWorkflowApprovalHistory);
                 await _context.SaveChangesAsync();
@@ -337,7 +341,9 @@ namespace Capital_Item_Justification.Repository
                     CanReject = approvalDetail.CanReject,
                     CanQuery = approvalDetail.CanQuery,
                     CIJNumber = approvalDetail.CIJSNumber,
-                    ItemTypeName = approvalDetail.ItemTypeName
+                    ItemTypeName = approvalDetail.ItemTypeName,
+                    RequestDate=approvalDetail.RequestDate,
+                    TotalEquipmentCost=approvalDetail.TotalEquipmentCost
                 };
             }
             return vm;
@@ -578,7 +584,8 @@ namespace Capital_Item_Justification.Repository
 
                 if (currentStep.StepCode.Equals("HOD_Initial", StringComparison.OrdinalIgnoreCase)
                     || currentStep.StepCode.Equals("Function_Head_Initial", StringComparison.OrdinalIgnoreCase)
-                    || currentStep.StepCode.Equals("Director_SC_Initial", StringComparison.OrdinalIgnoreCase))
+                    || currentStep.StepCode.Equals("Director_SC_Initial", StringComparison.OrdinalIgnoreCase)
+                    || currentStep.StepCode.Equals("Project_Director_Initial", StringComparison.OrdinalIgnoreCase))
                 {
 
                     if (vm.assignedDept == null || !vm.assignedDept.Any())
@@ -590,6 +597,9 @@ namespace Capital_Item_Justification.Repository
                                 r.Name.Trim().ToLower() == nextStep.RoleName.Trim().ToLower());
                     if (techinicalAssessementRole == null)
                         throw new InvalidOperationException($"Role '{nextStep.RoleName}' not found.");
+
+                    // Resolve next approver's department and location -12-Dec-2026
+                    var approverAssignment = await GetNextApproverAssignmentAsync(techinicalAssessementRole.Id, cijRequest.RequestDepartmentId, cijRequest.LocationId);
 
                     foreach (var departmentId in vm.assignedDept.Distinct())
                     {
@@ -611,7 +621,7 @@ namespace Capital_Item_Justification.Repository
                             CreatedOn = DateTime.UtcNow,
                             StepName = nextStep.StepName,
                             AssignedDate = DateTime.UtcNow,
-                            LocationId = cijRequest.LocationId
+                            LocationId = approverAssignment.LocationId //cijRequest.LocationId
                         };
 
                         _context.CijWorkflowApprovals.Add(cijWorkflowApproval);
@@ -628,13 +638,15 @@ namespace Capital_Item_Justification.Repository
                     {
                         throw new InvalidOperationException($"Role '{nextStep.RoleName}' not found.");
                     }
+                    // Resolve next approver's department and location -12-Dec-2026
+                    var approverAssignment = await GetNextApproverAssignmentAsync(nextRole.Id, cijRequest.RequestDepartmentId, cijRequest.LocationId);
 
                     var nextApproval = new CijWorkflowApproval
                     {
                         Cijid = vm.cijId,
                         TransactionId = nextTransaction.TransactionId,
                         StepId = nextStep.WorkflowStepId,
-                        DepartmentId = nextStep.DepartmentId ?? cijRequest.RequestDepartmentId,
+                        DepartmentId = approverAssignment.DepartmentId,//nextStep.DepartmentId ?? cijRequest.RequestDepartmentId,
                         ApproverRoleId = nextRole.Id,
                         ApproverRole = nextRole.Name,
                         StatusId = pendingStatusId,
@@ -642,7 +654,7 @@ namespace Capital_Item_Justification.Repository
                         AssignedDate = DateTime.UtcNow,
                         CreatedBy = vm.userId,
                         CreatedOn = DateTime.UtcNow,
-                        LocationId = cijRequest.LocationId
+                        LocationId = approverAssignment.LocationId //cijRequest.LocationId
                     };
                     _context.CijWorkflowApprovals.Add(nextApproval);
                 }
@@ -1201,10 +1213,14 @@ namespace Capital_Item_Justification.Repository
             }
             else if (currentStep.StepCode.Equals("FINANCE", StringComparison.OrdinalIgnoreCase))
             {
+                //12-Dec-2026
                 var hodApprovalLimit = await (from budget in _context.CijRoleBudgetLimits
                                               join role in _context.Roles
                                             on budget.RoleId equals role.Id
-                                              where role.Name == "HOD" && role.IsActive == true && budget.IsActive == true
+                                              where role.Name == "HOD"
+                                             && role.IsActive == true
+                                             && budget.IsActive == true
+                                             && (budget.DepartmentId == cijRequest.RequestDepartmentId || budget.DepartmentId == null)
                                               select budget).FirstOrDefaultAsync();
                 if (hodApprovalLimit == null)
                 {
@@ -1646,14 +1662,14 @@ namespace Capital_Item_Justification.Repository
             CijWorkflowStep? nextStep = new CijWorkflowStep();
             if (currentStep.StepCode.Equals("REQUESTOR", StringComparison.OrdinalIgnoreCase))
             {
-                string stepCode = "HOD_Initial";
+                string stepCode = "Project_Director_Initial";
                 nextStep = await GetStep(stepCode, WorkflowId);
                 if (nextStep == null)
                 {
-                    throw new InvalidOperationException("HOD initial Approval step is not configured for WF003");
+                    throw new InvalidOperationException("Project Director initial Approval step is not configured for WF003");
                 }
             }
-            else if (currentStep.StepCode.Equals("HOD_Initial", StringComparison.OrdinalIgnoreCase))
+            else if (currentStep.StepCode.Equals("Project_Director_Initial", StringComparison.OrdinalIgnoreCase))
             {
                 string stepCode = "Technical_Assessment";
                 nextStep = await GetStep(stepCode, WorkflowId);
@@ -1680,24 +1696,24 @@ namespace Capital_Item_Justification.Repository
                 }
                 else
                 {
-                    string stepCode = "HOD_Final";
+                    string stepCode = "Project_Director_Final";
                     nextStep = await GetStep(stepCode, WorkflowId);
                     if (nextStep == null)
                     {
-                        throw new InvalidOperationException("HOD Final Approval step is not configured for WF003.");
+                        throw new InvalidOperationException("Project Director Final Approval step is not configured for WF003.");
                     }
                 }
             }
             else if (currentStep.StepCode.Equals("Purchase_Committee", StringComparison.OrdinalIgnoreCase))
             {
-                string stepCode = "HOD_Final";
+                string stepCode = "Project_Director_Final";
                 nextStep = await GetStep(stepCode, WorkflowId);
                 if (nextStep == null)
                 {
-                    throw new InvalidOperationException("HOD Final Approval step is not configured for WF003.");
+                    throw new InvalidOperationException("Project Director Final Approval step is not configured for WF003.");
                 }
             }
-            else if (currentStep.StepCode.Equals("HOD_Final", StringComparison.OrdinalIgnoreCase))
+            else if (currentStep.StepCode.Equals("Project_Director_Final", StringComparison.OrdinalIgnoreCase))
             {
                 string stepCode = "FINANCE";
                 nextStep = await GetStep(stepCode, WorkflowId);
@@ -1926,7 +1942,7 @@ namespace Capital_Item_Justification.Repository
                 where a.Cijid == cijId && a.StatusId == approvedStatusId
                 select new RoleViewModel
                 {
-                    ApprovalId =(int)a.ApprovalId,
+                    ApprovalId = (int)a.ApprovalId,
                     RoleName = d == null ? b.Name : $"{b.Name} - {d.DepartmentName}"
                 })
                 .Distinct().ToListAsync();
@@ -1942,6 +1958,90 @@ namespace Capital_Item_Justification.Repository
                     "EXEC dbo.SP_GetOtherRoleRequests").AsNoTracking().ToListAsync();
 
             return result;
+        }
+        private async Task<ResolvedApproverViewModel> GetNextApproverAssignmentAsync(string roleId, int requesterDepartmentId, int requesterLocationId)
+        {
+            // Get All Department ID
+            var allDepartmentId = await _context.CijDepartments
+                .Where(x => x.DepartmentName == "All")
+                .Select(x => (int?)x.DepartmentId)
+                .FirstOrDefaultAsync();
+
+            // Get All Location ID
+            var allLocationId = await _context.CijLocations
+                .Where(x => x.LocationName == "All")
+                .Select(x => (int?)x.LocationId)
+                .FirstOrDefaultAsync();
+
+            if (!allDepartmentId.HasValue || !allLocationId.HasValue)
+            {
+                throw new Exception(
+                    "All Department or All Location master configuration is missing.");
+            }
+
+            // Find matching active assignments
+            var assignments = await _context.CijUserRoleAssignments
+                .Where(x =>
+                    x.RoleId == roleId &&
+                    x.IsActive &&
+                    (
+                        // Specific Department + Location
+                        (x.ScopeType == "Specific" &&
+                         x.DepartmentId == requesterDepartmentId &&
+                         x.LocationId == requesterLocationId)
+
+                        ||
+
+                        // Specific Department + All Locations
+                        (x.ScopeType == "Department" &&
+                         x.DepartmentId == requesterDepartmentId &&
+                         x.LocationId == allLocationId)
+
+                        ||
+
+                        // All Departments + Specific Location
+                        (x.ScopeType == "Location" &&
+                         x.DepartmentId == allDepartmentId &&
+                         x.LocationId == requesterLocationId)
+
+                        ||
+
+                        // All Departments + All Locations
+                        (x.ScopeType == "Global" &&
+                         x.DepartmentId == allDepartmentId &&
+                         x.LocationId == allLocationId)
+                    ))
+                .Select(x => new ResolvedApproverViewModel
+                {
+                    DepartmentId = x.DepartmentId.Value,
+                    LocationId = x.LocationId.Value,
+                    ScopeType = x.ScopeType
+                })
+                .Distinct()
+                .ToListAsync();
+
+            if (!assignments.Any())
+            {
+                throw new Exception(
+                    $"No active assignment found for approver role: {roleId}");
+            }
+
+            // Priority: Specific > Department > Location > Global
+            var priority = new Dictionary<string, int>
+    {
+        { "Specific", 1 },
+        { "Department", 2 },
+        { "Location", 3 },
+        { "Global", 4 }
+    };
+
+            var selectedAssignment = assignments
+                .OrderBy(x => priority.ContainsKey(x.ScopeType)
+                    ? priority[x.ScopeType]
+                    : 99)
+                .First();
+
+            return selectedAssignment;
         }
     }
 }
