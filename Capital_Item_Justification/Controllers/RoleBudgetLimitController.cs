@@ -44,6 +44,10 @@ namespace Capital_Item_Justification.Controllers
                         on budget.ItemTypeId equals itemType.ItemTypeId into itemTypeGroup
                     from itemType in itemTypeGroup.DefaultIfEmpty()
 
+                    join dept in _context.CijDepartments
+                        on budget.DepartmentId equals dept.DepartmentId into DeptGroup
+                    from dept in DeptGroup.DefaultIfEmpty()
+
                     orderby role.Name
 
                     select new RoleBudgetLimitViewModel
@@ -52,11 +56,11 @@ namespace Capital_Item_Justification.Controllers
                         RoleId = budget.RoleId,
                         RoleName = role != null ? role.Name : "",
                         ItemTypeId = budget.ItemTypeId,
-                        ItemTypeName = itemType != null
-                            ? itemType.ItemTypeName
-                            : "",
+                        ItemTypeName = itemType != null ? itemType.ItemTypeName : "",
                         BudgetLimit = budget.BudgetLimit,
-                        IsActive = budget.IsActive
+                        IsActive = budget.IsActive,
+                        DepartmentId = dept.DepartmentId,
+                        DepartmentName = dept != null ? dept.DepartmentName : "",
                     }).ToListAsync();
 
                 var totalRecords = data.Count();
@@ -112,10 +116,19 @@ namespace Capital_Item_Justification.Controllers
                     Text = x.ItemTypeCode
                 }).ToList();
 
+                // Department
+                var departments = await _service.GetDepartment();
+                var departmentItem = departments.Select(x => new SelectListItem
+                {
+                    Value = x.DepartmentId.ToString(),
+                    Text = x.DepartmentName
+                }).ToList();
+
                 return View("CreateBudgetLimit", new RoleBudgetLimitViewModel
                 {
                     ItemTypes = itemTypesItem,
-                    IsActive = true
+                    IsActive = true,
+                    DepartmentTypes= departmentItem
                 });
             }
             catch (Exception ex)
@@ -144,14 +157,16 @@ namespace Capital_Item_Justification.Controllers
                 }
 
                 // Prevent duplicate role budget
-                bool exists = await _context.CijRoleBudgetLimits
-                    .AnyAsync(x => x.RoleId == model.RoleId);
+                bool exists = await _context.CijRoleBudgetLimits.AnyAsync(x => 
+                x.RoleId == model.RoleId &&
+                x.DepartmentId==model.DepartmentId &&
+                x.IsActive);
 
                 if (exists)
                 {
                     ModelState.AddModelError(
                         "RoleId",
-                        "Budget limit is already configured for this role.");
+                        "Budget limit is already configured for this role and department.");
 
                     await LoadRoles();
                     return View("CreateBudgetLimit", model);
@@ -176,7 +191,8 @@ namespace Capital_Item_Justification.Controllers
                     IsActive = true,
                     CreatedBy = User.Identity?.Name,
                     CreatedOn = DateTime.Now,
-                    ItemTypeId = model.ItemTypeId
+                    ItemTypeId = model.ItemTypeId,
+                    DepartmentId=model.DepartmentId
                 };
 
                 _context.CijRoleBudgetLimits.Add(entity);
@@ -230,11 +246,18 @@ namespace Capital_Item_Justification.Controllers
 
                 // Item Type Master
                 var itemTypes = await _service.GetItemType();
-
                 var itemTypesItem = itemTypes.Select(x => new SelectListItem
                 {
                     Value = x.ItemTypeId.ToString(),
                     Text = x.ItemTypeCode
+                }).ToList();
+
+                // Department
+                var departments = await _service.GetDepartment();
+                var departmentItem = departments.Select(x => new SelectListItem
+                {
+                    Value = x.DepartmentId.ToString(),
+                    Text = x.DepartmentName
                 }).ToList();
 
                 var model = new RoleBudgetLimitViewModel
@@ -245,7 +268,9 @@ namespace Capital_Item_Justification.Controllers
                     BudgetLimit = entity.BudgetLimit,
                     IsActive = entity.IsActive,
                     ItemTypeId = entity.ItemTypeId,
-                    ItemTypes = itemTypesItem
+                    ItemTypes = itemTypesItem,
+                    DepartmentId=entity.DepartmentId,
+                    DepartmentTypes = departmentItem
                 };
 
                 await LoadRoles();
@@ -278,11 +303,18 @@ namespace Capital_Item_Justification.Controllers
 
                     // Reload Item Type dropdown
                     var itemTypes = await _service.GetItemType();
-
                     model.ItemTypes = itemTypes.Select(x => new SelectListItem
                     {
                         Value = x.ItemTypeId.ToString(),
                         Text = x.ItemTypeCode
+                    }).ToList();
+
+                    // Department
+                    var departments = await _service.GetDepartment();
+                    model.DepartmentTypes = departments.Select(x => new SelectListItem
+                    {
+                        Value = x.DepartmentId.ToString(),
+                        Text = x.DepartmentName
                     }).ToList();
 
                     return View("EditBudgetLimit", model);
@@ -304,6 +336,7 @@ namespace Capital_Item_Justification.Controllers
                 entity.ModifiedBy = User.Identity?.Name;
                 entity.ModifiedOn = DateTime.Now;
                 entity.ItemTypeId = model.ItemTypeId;
+                entity.DepartmentId = model.DepartmentId;
 
                 int count = await _context.SaveChangesAsync();
 
@@ -336,11 +369,18 @@ namespace Capital_Item_Justification.Controllers
 
                 // Reload Item Type dropdown
                 var itemTypes = await _service.GetItemType();
-
                 model.ItemTypes = itemTypes.Select(x => new SelectListItem
                 {
                     Value = x.ItemTypeId.ToString(),
                     Text = x.ItemTypeCode
+                }).ToList();
+
+                // Department
+                var departments = await _service.GetDepartment();
+                model.DepartmentTypes = departments.Select(x => new SelectListItem
+                {
+                    Value = x.DepartmentId.ToString(),
+                    Text = x.DepartmentName
                 }).ToList();
 
                 return View("EditBudgetLimit", model);

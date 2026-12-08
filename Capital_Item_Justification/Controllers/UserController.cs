@@ -218,8 +218,8 @@ namespace Capital_Item_Justification.Controllers
                 FullName = user.FullName ?? "",
                 Email = user.Email ?? "",
                 PhoneNumber = user.PhoneNumber,
-                DepartmentId = user.DepartmentId??0,
-                LocationId = user.LocationId??0,
+                DepartmentId = user.DepartmentId ?? 0,
+                LocationId = user.LocationId ?? 0,
                 IsActive = user.IsActive,
                 Departments = departmentItems,
                 Locations = locationItems
@@ -552,6 +552,7 @@ namespace Capital_Item_Justification.Controllers
                 if (request.AssignmentId > 0)
                 {
                     CijUserRoleAssignment? assignment = null;
+                    string scopeType = await GetScopeTypeAsync(request.DepartmentId, request.LocationId);
                     assignment = _context.CijUserRoleAssignments.Where(a => a.IsActive && a.AssignmentId == request.AssignmentId).FirstOrDefault();
                     if (assignment == null)
                     {
@@ -566,16 +567,18 @@ namespace Capital_Item_Justification.Controllers
                     assignment.LocationId = request.LocationId;
                     assignment.ModifiedBy = loggedinUser.Id;
                     assignment.ModifiedOn = DateTime.Now;
+                    assignment.ScopeType = scopeType;
                 }
                 else
                 {
+                    string scopeType = await GetScopeTypeAsync(request.DepartmentId, request.LocationId);
                     CijUserRoleAssignment assignment = new CijUserRoleAssignment
                     {
                         UserId = user.Id,
                         RoleId = role.Id,
                         DepartmentId = request.DepartmentId,
                         LocationId = request.LocationId,
-                        ScopeType = "Department",
+                        ScopeType = scopeType,
                         IsActive = true,
                         CreatedBy = loggedinUser.Id,
                         CreatedOn = DateTime.UtcNow
@@ -708,6 +711,37 @@ namespace Capital_Item_Justification.Controllers
                     ? "Assignment activated successfully."
                     : "Assignment deactivated successfully."
             });
+        }
+
+        private async Task<string> GetScopeTypeAsync(int? departmentId, int? locationId)
+        {
+            var allDepartmentId = await _context.CijDepartments
+                .Where(x => x.DepartmentName == "All")
+                .Select(x => (int?)x.DepartmentId)
+                .FirstOrDefaultAsync();
+
+            var allLocationId = await _context.CijLocations
+                .Where(x => x.LocationName == "All")
+                .Select(x => (int?)x.LocationId)
+                .FirstOrDefaultAsync();
+
+            if (allDepartmentId == null || allLocationId == null)
+                throw new Exception("All Department or All Location master record is missing.");
+
+            if (!departmentId.HasValue || !locationId.HasValue)
+                throw new Exception("Department and Location are required.");
+
+            if (departmentId == allDepartmentId &&
+                locationId == allLocationId)
+                return "Global";
+
+            if (departmentId == allDepartmentId)
+                return "Location";
+
+            if (locationId == allLocationId)
+                return "Department";
+
+            return "Specific";
         }
     }
 }

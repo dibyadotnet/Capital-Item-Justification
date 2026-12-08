@@ -15,19 +15,52 @@
                     </small>
                 </div>
 
-                <a asp-action="MyApproval" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i>
-                    Back to My Approval
+                <a asp-action="MyApproval" class="btn btn-outline-secondary btn-sm ms-auto">
+                    <i class="bi bi-arrow-left"></i>
+                    Back
                 </a>
             </div>
         </div>
     </div>
 </div>
+<div class="card shadow-sm mb-1">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <h5 class="mb-0">
+            <i class="bi bi-clipboard-data text-primary"></i>
+            Request Summary
+        </h5>
+        <a asp-action="ViewCIJRequest" asp-route-approvalId="@Model.workflowApprovalId" asp-route-cijId="@Model.Cijid"
+           class="btn btn-sm btn-outline-primary ms-auto">
+            <i class="bi bi-eye"></i> View Full Details
+        </a>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="fw-semibold">CIJ Number</label>
+                <div>@Model.CIJNumber</div>
+            </div>
+            <div class="col-md-3">
+                <label class="fw-semibold">Request Date</label>
+                <div>@Model.RequestDate.ToString("dd-MMM-yyyy")</div>
+            </div>
+            <div class="col-md-3">
+                <label class="fw-semibold">Item Type</label>
+                <div>@Model.ItemTypeName</div>
+            </div>
+            <div class="col-md-3">
+                <label class="fw-semibold">Equipment Cost</label>
+                <div>
+                    ₹@(Model.TotalEquipmentCost.HasValue
+                       ? Model.TotalEquipmentCost.Value.ToString("N0")
+                       : "0")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <div>
-    @* @if (Model.workFlowStepCode != "HOD_Initial" && Model.Clarifications.Count > 0)
-    {
-    <partial name="_WorkFlowClarificationHistory" model="Model" />
-    } *@
     @if (Model.Clarifications.Count > 0)
     {
         <partial name="_WorkFlowClarificationHistory" model="Model" />
@@ -61,7 +94,7 @@
                         </label>
                         <textarea id="remarks" name="remarks" class="form-control custom-textarea" rows="6" placeholder="Enter your remarks..."></textarea>
                     </div>
-                    @if (Model.workFlowStepCode == "HOD_Initial" || Model.workFlowStepCode == "Function_Head_Initial" || Model.workFlowStepCode == "Director_SC_Initial")
+                    @if (Model.workFlowStepCode == "HOD_Initial" || Model.workFlowStepCode == "Function_Head_Initial" || Model.workFlowStepCode == "Director_SC_Initial" || Model.workFlowStepCode == "Project_Director_Initial")
                     {
                         <div class="col-md-6">
                             <label class="form-label">Assigned Department</label>

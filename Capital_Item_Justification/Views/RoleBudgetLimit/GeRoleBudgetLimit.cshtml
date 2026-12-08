@@ -79,7 +79,8 @@
                         <tr>
                             <th>Role</th>
                             <th>Budget Limit</th>
-                            <th>Item Type</th>
+                            <th>ItemType</th>
+                            <th>Department</th>
                             <th>Status</th>
                             <th width="120">Action</th>
                         </tr>
@@ -101,6 +102,9 @@
                                     </td>
                                     <td>
                                         @item.ItemTypeName
+                                    </td>
+                                    <td>
+                                        @item.DepartmentName
                                     </td>
                                     <td>
                                         @if (item.IsActive)
@@ -141,7 +145,7 @@
                         else
                         {
                             <tr>
-                                <td colspan="5" class="text-center">
+                                <td colspan="6" class="text-center">
                                     No role budget limit configured.
                                 </td>
                             </tr>

@@ -21,5 +21,7 @@ namespace Capital_Item_Justification.ViewModels
         public List<SelectListItem> TargetRoles { get; set; } = new();
         public List<AttachmentViewModel> AttachmentVm { get; set; } = new();
         public string ItemTypeName { get; set; } = null!;
+        public DateOnly RequestDate { get; set; }
+        public decimal? TotalEquipmentCost { get; set; }
     }
 }

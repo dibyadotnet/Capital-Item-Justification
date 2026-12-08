@@ -33,5 +33,6 @@ public partial class CijRoleBudgetLimit
     [Column(TypeName = "datetime")]
     public DateTime? ModifiedOn { get; set; }
     public int? ItemTypeId { get; set; }
+    public int? DepartmentId { get; set; }
     public virtual ApplicationRole? Role { get; set; }
 }
