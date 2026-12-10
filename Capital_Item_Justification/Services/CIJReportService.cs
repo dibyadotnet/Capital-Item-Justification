@@ -2,6 +2,7 @@
 using Capital_Item_Justification.Services.Interfaces;
 using Capital_Item_Justification.ViewModels;
 using NuGet.Protocol.Core.Types;
+using System.Data;
 
 namespace Capital_Item_Justification.Services
 {
@@ -13,9 +14,14 @@ namespace Capital_Item_Justification.Services
         {
             _reportRepository = reportRepository;
         }
-        public async Task<List<CIJDetailedReportViewModel>> GetDetailedReportAsync(CIJReportFilterViewModel filter, int completedStatusId)
+        public async Task<List<CIJDetailedReportViewModel>> GetDetailedReportAsync(CIJReportFilterViewModel filter)
         {
-            return await _reportRepository.GetDetailedReportAsync(filter,completedStatusId);
+            return await _reportRepository.GetDetailedReportAsync(filter);
         }
+        public async Task<DataTable> GetDetailedReportForExcelAsync(CIJReportFilterViewModel filter)
+        {
+            return await _reportRepository.GetDetailedReportForExcelAsync(filter);
+        }
+        
     }
 }
