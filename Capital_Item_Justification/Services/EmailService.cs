@@ -17,13 +17,16 @@ namespace Capital_Item_Justification.Services
     {
         private readonly ICIJMainRepository _cijMainRepository;
         private readonly ILogger<EmailService> _logger;
-        public EmailService(ICIJMainRepository cijMainRepository, ILogger<EmailService> logger)
+        private readonly string url;
+        public EmailService(ICIJMainRepository cijMainRepository, ILogger<EmailService> logger, IConfiguration configuration)
         {
             _cijMainRepository = cijMainRepository;
             _logger = logger;
+            url = configuration["ApplicationSettings:Url"]
+                   ?? throw new InvalidOperationException("Url is not configured.");
         }
 
-        public async Task SendEmailAsync(int cijId, string action,int? approvalId,int? clarificationId)
+        public async Task SendEmailAsync(int cijId, string action, int? approvalId, int? clarificationId)
         {
             CIJMainViewModel? cijRequest = new();
             try
@@ -71,7 +74,7 @@ namespace Capital_Item_Justification.Services
                         _logger.LogWarning("Unsupported email action {Action} for CIJ {CijNumber}", action, cijRequest.CIJRequest.CIJSNumber);
                         return;
                 }
-             
+
                 if (emails == null || emails.Count == 0)
                 {
                     _logger.LogWarning("No email recipients found for CIJ {CijNumber}, action {Action}", cijRequest.CIJRequest.CIJSNumber, emailAction);
@@ -184,8 +187,6 @@ namespace Capital_Item_Justification.Services
 
         private string PendingEmail(string cijNumber, string approverName, DateOnly requestDate)
         {
-            //approverName = "Dibya";
-            string url = "http://190.92.175.61/";
             return $"""
             <html>
             <body style="font-family: Arial, sans-serif; color: #333;">
@@ -241,7 +242,6 @@ namespace Capital_Item_Justification.Services
         }
         private string QueryEmail(string cijNumber, string approverName, DateOnly requestDate)
         {
-            string url = "http://190.92.175.61/";
 
             return $"""
     <html>
@@ -304,7 +304,6 @@ namespace Capital_Item_Justification.Services
         }
         private string AnsweredEmail(string cijNumber, string approverName, DateOnly requestDate)
         {
-            string url = "http://190.92.175.61/";
 
             return $"""
     <html>
@@ -366,7 +365,6 @@ namespace Capital_Item_Justification.Services
         }
         private string RejectedEmail(string cijNumber, string approverName, DateOnly requestDate)
         {
-            string url = "http://190.92.175.61/";
 
             return $"""
     <html>
@@ -472,7 +470,7 @@ namespace Capital_Item_Justification.Services
 
                         <p>
                             <strong>Application URL:</strong><br />
-                            <a href='http://190.92.175.61/Account/Login'> http://190.92.175.61/Account/Login </a>
+                           <a href=""{url}"">{url}</a>
                         </p>
 
                         <p>

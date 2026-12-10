@@ -365,17 +365,32 @@
                         </ul>
                     </li>
                 }
-
-                <li class="nav-item">
-                    <a asp-controller="CIJReport"
-                       asp-action="CIJReport"
-                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CIJReport" ? "active" : "")">
-                        <i class="nav-icon bi bi-file-earmark-bar-graph"></i>
-                        <p>
-                            CIJ Report
-                        </p>
-                    </a>
-                </li>
+                @if (workingRoleName == "HOD" || workingRoleName == "Project Director")
+                {
+                    <li class="nav-item">
+                        <a asp-controller="WorkFlow"
+                        asp-action="HODAndPDTrackRequests"
+                           class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "HODAndPDTrackRequests" ? "active" : "")">
+                            <i class="nav-icon bi bi-search"></i>
+                            <p>
+                                Track Requests
+                            </p>
+                        </a>
+                    </li>
+                }
+                @if (workingRoleName == "HOD" || workingRoleName == "Admin" || workingRoleName == "Purchase" || workingRoleName == "Finance" || workingRoleName == "Finance_Fully_Funded")
+                {
+                    <li class="nav-item">
+                        <a asp-controller="CIJReport"
+                        asp-action="CIJReport"
+                        class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CIJReport" ? "active" : "")">
+                            <i class="nav-icon bi bi-file-earmark-bar-graph"></i>
+                            <p>
+                                CIJ Report
+                            </p>
+                        </a>
+                    </li>
+                }
             </ul>
         </nav>
     </div>

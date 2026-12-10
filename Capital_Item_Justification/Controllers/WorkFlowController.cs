@@ -628,5 +628,75 @@ namespace Capital_Item_Justification.Controllers
 
             return View(model);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> HODAndPDTrackRequests(int? departmentId, int? locationId, DateTime? fromDate, DateTime? toDate, int page = 1, int pageSize = 10)
+        {
+            List<UpcomingRequestsViewModel> vm = new();
+            MyApprovalListViewModel model = new MyApprovalListViewModel();
+            try
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (user == null)
+                {
+                    return Unauthorized();
+                }
+                //var roles = await _userManager.GetRolesAsync(user);
+                var departmentsList = await _cijService.GetDepartment();
+                var locationList = await _cijService.GetLocation();
+                ViewBag.Locations = new SelectList(locationList, "LocationId", "LocationName", locationId);
+                ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName", departmentId);
+
+                vm = await _service.GetHODAndPDTrackRequestsAsync(user.Id, workingRoleName,workingDepartmentId,workingLocationId);
+                
+                if (departmentId.HasValue)
+                {
+                    vm = vm.Where(x => x.DepartmentId == departmentId.Value).ToList();
+                }
+                if (locationId.HasValue)
+                {
+                    vm = vm.Where(x => x.LocationId == locationId.Value).ToList();
+                }
+
+                if (fromDate.HasValue)
+                {
+                    vm = vm.Where(x =>
+                        x.RequestDate.HasValue &&
+                        x.RequestDate.Value >= fromDate.Value.Date).ToList();
+                }
+
+                if (toDate.HasValue)
+                {
+                    var endDateExclusive = toDate.Value.Date.AddDays(1);
+
+                    vm = vm.Where(x =>
+                        x.RequestDate.HasValue &&
+                        x.RequestDate.Value < endDateExclusive).ToList();
+                }
+
+                var totalRecords = vm.Count();
+                var otherRequests = vm.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                var totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
+                model = new MyApprovalListViewModel
+                {
+                    upcomingRequestsViewModels = otherRequests,
+                    Pagination = new PaginationViewModel
+                    {
+                        CurrentPage = page,
+                        PageSize = pageSize,
+                        TotalRecords = totalRecords,
+                        TotalPages = totalPages,
+                        ControllerName = "WorkFlow",
+                        ActionName = "HODAndPDTrackRequests"
+                    }
+                };
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+
+            return View("OtherRoleRequests",model);
+        }
     }
 }

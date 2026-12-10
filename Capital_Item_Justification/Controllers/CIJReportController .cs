@@ -6,13 +6,18 @@ using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Data;
 
 public class CIJReportController : Controller
 {
     private readonly ICIJReportService _reportService;
     private readonly ICIJRequestService _cijService;
     private readonly ILogger<CIJReportController> _logger;
-    int CompletedStatusId = 0;
+    private string? workingRoleId => HttpContext.Session.GetString("WorkingRoleId");
+    private string? workingRoleName => HttpContext.Session.GetString("WorkingRoleName");
+    private string? assignmentId => HttpContext.Session.GetString("WorkingAssignmentId");
+    private int? workingDepartmentId => HttpContext.Session.GetInt32("WorkingDepartmentId");
+    private int? workingLocationId => HttpContext.Session.GetInt32("WorkingLocationId");
     public CIJReportController(ICIJReportService reportService, ICIJRequestService cijService, ILogger<CIJReportController> logger)
     {
         _reportService = reportService;
@@ -33,7 +38,7 @@ public class CIJReportController : Controller
             ViewBag.Locations = new SelectList(locationList, "LocationId", "LocationName");
             ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName");
 
-            var data = await _reportService.GetDetailedReportAsync(filter, CompletedStatusId);
+            var data = await _reportService.GetDetailedReportAsync(filter);
             var totalRecords = data.Count();
             List<CIJDetailedReportViewModel> reportsData = data.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             var totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
@@ -71,7 +76,7 @@ public class CIJReportController : Controller
             {
                 return BadRequest("From Date cannot be greater than To Date.");
             }
-            var data = await _reportService.GetDetailedReportAsync(filter, CompletedStatusId);
+            var data = await _reportService.GetDetailedReportAsync(filter);
 
             var departmentsList = await _cijService.GetDepartment();
             var locationList = await _cijService.GetLocation();
@@ -105,6 +110,8 @@ public class CIJReportController : Controller
     }
 
     [HttpGet]
+
+    [HttpGet]
     public async Task<IActionResult> ExportExcel([FromQuery] CIJReportFilterViewModel filter)
     {
         try
@@ -117,71 +124,91 @@ public class CIJReportController : Controller
                 return BadRequest("Invalid date range.");
             }
 
-            // Fetch all filtered records (no pagination)
-            var data = await _reportService.GetDetailedReportAsync(
-                filter, CompletedStatusId);
+            // Fetch all filtered records using ADO.NET
+            // Dynamic approver columns are returned by the stored procedure
+            DataTable data = await _reportService.GetDetailedReportForExcelAsync(filter);
+            var filteredData = data.AsEnumerable();
+            if (workingRoleName == "HOD")
+            {
+                var departmentsList = await _cijService.GetDepartment();
+                string? workingDepartmentName = departmentsList.Where(a => a.DepartmentId == workingDepartmentId).Select(a => a.DepartmentName).FirstOrDefault();
+                filteredData = data.AsEnumerable().Where(row => row.Field<string>("DepartmentName") == workingDepartmentName);
+            }
+
+            //    var filteredData = dataTable.AsEnumerable().Where(row => !dataTable.Columns.Cast<DataColumn>()
+            //.Any(col => col.ColumnName.StartsWith("ApprovedStatus") && row[col].ToString() == "Completed"));
+             data = filteredData.Any() ? filteredData.CopyToDataTable() : data.Clone();
 
             using var workbook = new XLWorkbook();
-
             var worksheet = workbook.Worksheets.Add("CIJ Detailed Report");
 
-            var rows = data.Select(x => new
-            {
-                x.CIJNumber,
-                x.RequestDate,
-                x.RequesterName,
-                x.DepartmentName,
-                x.LocationName,
-                x.ProjectId,
-                x.WorkflowId,
-                x.BudgetAvailable,
-                x.BudgetAmount,
-                x.TotalEquipmentCost,
-                x.ProjectCost,
-                x.SCEHCost,
-                x.BeneficiaryDepartment,
-                x.BeneficiaryLocation,
-                x.EquipmentName,
-                x.Make,
-                x.Model,
-                x.EquipmentCost,
-                x.ApproverName,
-                x.ApproverRole,
-                x.ApproverDepartment,
-                x.ApproverLocation,
-                x.StepId,
-                x.ApprovalStatusId,
-                x.ApprovalAction,
-                x.ApprovalActionDate,
-                x.ApproverRemarks
-            }).ToList();
-
-            // Insert data into Excel
-            worksheet.Cell(1, 1).InsertTable(rows);
+            // Insert all data including dynamic approver columns
+            worksheet.Cell(1, 1).InsertTable(data, "CIJReport", true);
 
             // Header formatting
             var header = worksheet.Row(1);
-
             header.Style.Font.Bold = true;
             header.Style.Font.FontColor = XLColor.White;
-            header.Style.Fill.BackgroundColor =
-                XLColor.FromHtml("#263B5E");
-
+            header.Style.Fill.BackgroundColor = XLColor.FromHtml("#263B5E");
+            header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            header.Height = 25;
             // Worksheet formatting
             worksheet.SheetView.FreezeRows(1);
             worksheet.Columns().AdjustToContents();
 
-            worksheet.Column(1).Width = 18;
-            worksheet.Column(3).Width = 25;
-            worksheet.Column(15).Width = 25;
-            worksheet.Column(19).Width = 25;
-            worksheet.Column(27).Width = 35;
+            // Main column widths
+            SetColumnWidth(data, worksheet, "CIJNumber", 18);
+            SetColumnWidth(data, worksheet, "RequesterName", 25);
+            SetColumnWidth(data, worksheet, "DepartmentName", 22);
+            SetColumnWidth(data, worksheet, "LocationName", 22);
+            SetColumnWidth(data, worksheet, "EquipmentName", 25);
+            SetColumnWidth(data, worksheet, "Make", 18);
+            SetColumnWidth(data, worksheet, "Model", 18);
+            SetColumnWidth(data, worksheet, "BeneficiaryDepartment", 30);
+            SetColumnWidth(data, worksheet, "BeneficiaryLocation", 30);
+            SetColumnWidth(data, worksheet, "Justification", 40);
 
-            worksheet.Column(2).Style.DateFormat.Format =
-                "dd-MMM-yyyy";
+            // Request date formatting
+            FormatDateColumn(data, worksheet, "RequestDate", "dd-MMM-yyyy");
 
-            worksheet.Column(26).Style.DateFormat.Format =
-                "dd-MMM-yyyy HH:mm";
+            // Dynamic approver column formatting
+            foreach (DataColumn column in data.Columns)
+            {
+                string columnName = column.ColumnName;
+                int columnIndex = column.Ordinal + 1;
+
+                if (columnName.StartsWith(
+                    "ApproverDate",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    worksheet.Column(columnIndex)
+                        .Style.DateFormat.Format = "dd-MMM-yyyy HH:mm";
+                }
+                else if (columnName.StartsWith(
+                    "ApproverName",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    worksheet.Column(columnIndex).Width = 22;
+                }
+                else if (columnName.StartsWith(
+                    "ApproverRole",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    worksheet.Column(columnIndex).Width = 20;
+                }
+                else if (columnName.StartsWith("ApprovedStatus",
+                StringComparison.OrdinalIgnoreCase))
+                {
+                    worksheet.Column(columnIndex).Width = 20;
+                }
+                else if (columnName.StartsWith("ApproverRemarks",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    worksheet.Column(columnIndex).Width = 35;
+                    worksheet.Column(columnIndex)
+                        .Style.Alignment.WrapText = true;
+                }
+            }
 
             // Generate Excel file
             using var stream = new MemoryStream();
@@ -189,7 +216,11 @@ public class CIJReportController : Controller
             workbook.SaveAs(stream);
 
             var fileName =
-                $"CIJ_Detailed_Report_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+                $"CIJ_Detailed_Report_{DateTime.Now:ddMMyyyy}.xlsx";
+
+            _logger.LogInformation(
+                "CIJ Detailed Report exported successfully. Record count: {RecordCount}",
+                data.Rows.Count);
 
             return File(
                 stream.ToArray(),
@@ -205,6 +236,34 @@ public class CIJReportController : Controller
                 "Unable to export the CIJ report. Please try again later.";
 
             return RedirectToAction(nameof(CIJReport));
+        }
+    }
+
+    // Helper method to set column width
+    private static void SetColumnWidth(
+        DataTable data,
+        IXLWorksheet worksheet,
+        string columnName,
+        double width)
+    {
+        if (data.Columns.Contains(columnName))
+        {
+            worksheet.Column(data.Columns[columnName]!.Ordinal + 1)
+                .Width = width;
+        }
+    }
+
+    // Helper method to format date columns
+    private static void FormatDateColumn(
+        DataTable data,
+        IXLWorksheet worksheet,
+        string columnName,
+        string format)
+    {
+        if (data.Columns.Contains(columnName))
+        {
+            worksheet.Column(data.Columns[columnName]!.Ordinal + 1)
+                .Style.DateFormat.Format = format;
         }
     }
 }

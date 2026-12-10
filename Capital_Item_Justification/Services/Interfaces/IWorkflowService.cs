@@ -14,5 +14,6 @@ namespace Capital_Item_Justification.Services.Interfaces
         Task<ApprovalRequestDetailsViewModel?> GetRequestDetailsAsync(int approvalId, int cijId);
         Task<List<RoleViewModel>> GetRoleToSendQueryAsync(int approvalId, int cijId);
         Task<List<UpcomingRequestsViewModel>> GetOtherRoleRequestsAsync();
+        Task<List<UpcomingRequestsViewModel>> GetHODAndPDTrackRequestsAsync(string userId, string workingRoleName, int? workingDepartmentId, int? workingLocationId);
     }
 }

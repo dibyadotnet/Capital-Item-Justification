@@ -15,7 +15,7 @@ namespace Capital_Item_Justification.Services
         }
         public async Task<bool> SubmitCIJAsync(CIJMainViewModel model)
         {
-           return await _repository.SubmitCIJAsync(model);
+            return await _repository.SubmitCIJAsync(model);
         }
 
         public async Task<List<MyApprovalViewModel>> GetMyApprovalAsync(ApplicationUser user, List<string> roleIds)
@@ -30,7 +30,7 @@ namespace Capital_Item_Justification.Services
         {
             return await _repository.ApproveRequestAsync(vm);
         }
-        public async Task<List<RequestTrackingViewModel>> TrackRequsterRequestAsync(string userId,int? cijId, int? statusId)
+        public async Task<List<RequestTrackingViewModel>> TrackRequsterRequestAsync(string userId, int? cijId, int? statusId)
         {
             return await _repository.TrackRequsterRequestAsync(userId, cijId, statusId);
         }
@@ -46,5 +46,10 @@ namespace Capital_Item_Justification.Services
         {
             return await _repository.GetOtherRoleRequestsAsync();
         }
+        public async Task<List<UpcomingRequestsViewModel>> GetHODAndPDTrackRequestsAsync(string userId, string workingRoleName, int? workingDepartmentId, int? workingLocationId)
+        {
+            return await _repository.GetHODAndPDTrackRequestsAsync(userId, workingRoleName, workingDepartmentId, workingLocationId);
+        }
+
     }
 }

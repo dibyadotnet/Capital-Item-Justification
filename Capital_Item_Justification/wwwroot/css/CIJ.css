@@ -261,7 +261,7 @@ body {
 
 .hospital-header {
     position: absolute;
-    left: 50%;
+    left: 35%;
     transform: translateX(-50%);
     font-size: 21px;
     font-weight: 700;

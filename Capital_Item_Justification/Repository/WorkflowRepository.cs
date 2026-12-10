@@ -6,6 +6,7 @@ using Capital_Item_Justification.ViewModels;
 using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Office2016.Excel;
 using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Wordprocessing;
 using Humanizer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -342,8 +343,8 @@ namespace Capital_Item_Justification.Repository
                     CanQuery = approvalDetail.CanQuery,
                     CIJNumber = approvalDetail.CIJSNumber,
                     ItemTypeName = approvalDetail.ItemTypeName,
-                    RequestDate=approvalDetail.RequestDate,
-                    TotalEquipmentCost=approvalDetail.TotalEquipmentCost
+                    RequestDate = approvalDetail.RequestDate,
+                    TotalEquipmentCost = approvalDetail.TotalEquipmentCost
                 };
             }
             return vm;
@@ -1959,6 +1960,21 @@ namespace Capital_Item_Justification.Repository
 
             return result;
         }
+        public async Task<List<UpcomingRequestsViewModel>> GetHODAndPDTrackRequestsAsync(string userId, string workingRoleName, int? workingDepartmentId, int? workingLocationId)
+        {
+
+            var results = await _context
+                .Set<UpcomingRequestsViewModel>()
+                .FromSqlInterpolated($@"
+        EXEC dbo.SP_GetRequestsForHODAndPD
+            @UserId = {userId},
+            @RoleName ={workingRoleName},
+            @DepartmentId ={workingDepartmentId},
+            @LocationId ={workingLocationId}"
+            ).AsNoTracking().ToListAsync();
+
+            return results;
+        }
         private async Task<ResolvedApproverViewModel> GetNextApproverAssignmentAsync(string roleId, int requesterDepartmentId, int requesterLocationId)
         {
             // Get All Department ID
@@ -2017,29 +2033,39 @@ namespace Capital_Item_Justification.Repository
                     LocationId = x.LocationId.Value,
                     ScopeType = x.ScopeType
                 })
-                .Distinct()
-                .ToListAsync();
+                .Distinct().ToListAsync();
 
-            if (!assignments.Any())
-            {
-                throw new Exception(
-                    $"No active assignment found for approver role: {roleId}");
-            }
-
-            // Priority: Specific > Department > Location > Global
-            var priority = new Dictionary<string, int>
-    {
-        { "Specific", 1 },
-        { "Department", 2 },
-        { "Location", 3 },
-        { "Global", 4 }
-    };
-
+            // Step 2: Select matching assignment based on priority
             var selectedAssignment = assignments
-                .OrderBy(x => priority.ContainsKey(x.ScopeType)
-                    ? priority[x.ScopeType]
-                    : 99)
-                .First();
+                .OrderBy(x =>
+                    x.ScopeType == "Specific" ? 1 :
+                    x.ScopeType == "Department" ? 2 :
+                    x.ScopeType == "Location" ? 3 :
+                    x.ScopeType == "Global" ? 4 : 99)
+                .FirstOrDefault();
+
+            // Step 3: If no scope matches, check using RoleId alone
+            if (selectedAssignment == null)
+            {
+                var roleAssignments = await _context.CijUserRoleAssignments
+                    .Where(x => x.RoleId == roleId && x.IsActive)
+                    .Select(x => new ResolvedApproverViewModel
+                    {
+                        DepartmentId = x.DepartmentId.Value,
+                        LocationId = x.LocationId.Value,
+                        ScopeType = x.ScopeType
+                    })
+                    .Distinct().ToListAsync();
+
+                if (roleAssignments.Count == 0)
+                    throw new Exception($"No active assignment found for role: {roleId}");
+
+                //if (roleAssignments.Count > 1)
+                //    throw new Exception(
+                //        $"Multiple assignments found for role: {roleId}. Cannot determine department and location.");
+
+                selectedAssignment = roleAssignments.FirstOrDefault();
+            }
 
             return selectedAssignment;
         }
