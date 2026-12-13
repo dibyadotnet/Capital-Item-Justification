@@ -19,5 +19,8 @@
         public string? TargetRoleName { get; set; }
         public string? AssignedToRole { get; set; }
         public string? AssignedToDepartment { get; set; }
+        public int StatusId { get; set; }
+        public int Cijid { get; set; }
+        public string? CijNumber { get; set; }
     }
 }

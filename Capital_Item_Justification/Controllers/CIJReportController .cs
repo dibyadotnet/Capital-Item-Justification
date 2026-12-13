@@ -37,6 +37,11 @@ public class CIJReportController : Controller
             var locationList = await _cijService.GetLocation();
             ViewBag.Locations = new SelectList(locationList, "LocationId", "LocationName");
             ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName");
+            ViewBag.ItemTypes = new SelectList(await _cijService.GetItemType(),"ItemTypeId","ItemTypeCode");
+            ViewBag.CostCenters = new SelectList(await _cijService.GetCostCenter(),"CostCenterId","CostCenterName");
+
+            //ViewBag.ItemTypeId = itemTypeId;
+            //ViewBag.CostCenterId = costCenterId;
 
             var data = await _reportService.GetDetailedReportAsync(filter);
             var totalRecords = data.Count();
@@ -82,6 +87,8 @@ public class CIJReportController : Controller
             var locationList = await _cijService.GetLocation();
             ViewBag.Locations = new SelectList(locationList, "LocationId", "LocationName", filter.LocationId);
             ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName", filter.DepartmentId);
+            ViewBag.ItemTypes = new SelectList(await _cijService.GetItemType(), "ItemTypeId", "ItemTypeName",filter.ItemTypeId);
+            ViewBag.CostCenters = new SelectList(await _cijService.GetCostCenter(), "CostCenterId", "CostCenterName",filter.CostCenterId);
 
             var totalRecords = data.Count();
             List<CIJDetailedReportViewModel> reportsData = data.Skip((page - 1) * pageSize).Take(pageSize).ToList();

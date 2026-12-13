@@ -3,6 +3,7 @@ using Capital_Item_Justification.Models;
 using Capital_Item_Justification.Services;
 using Capital_Item_Justification.Services.Interfaces;
 using Capital_Item_Justification.ViewModels;
+using DocumentFormat.OpenXml.InkML;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -278,7 +279,10 @@ namespace Capital_Item_Justification.Controllers
                 vm.CanRaiseClarification = true;
 
                 //Fetch Target Role for send query
+                string? workingDepartmentName = departmentsList.Where(a => a.DepartmentId == workingDepartmentId).Select(a => a.DepartmentName).FirstOrDefault();
                 var rolevm = await _service.GetRoleToSendQueryAsync(approvalId, cijId);
+                rolevm = rolevm.Where(a => a.RoleName != $"{workingRoleName} - {workingDepartmentName}" && a.RoleName != workingRoleName).ToList();
+
                 vm.TargetRoles = rolevm.Select(x => new SelectListItem
                 {
                     Value = x.ApprovalId.ToString(),
@@ -647,8 +651,8 @@ namespace Capital_Item_Justification.Controllers
                 ViewBag.Locations = new SelectList(locationList, "LocationId", "LocationName", locationId);
                 ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName", departmentId);
 
-                vm = await _service.GetHODAndPDTrackRequestsAsync(user.Id, workingRoleName,workingDepartmentId,workingLocationId);
-                
+                vm = await _service.GetHODAndPDTrackRequestsAsync(user.Id, workingRoleName, workingDepartmentId, workingLocationId);
+
                 if (departmentId.HasValue)
                 {
                     vm = vm.Where(x => x.DepartmentId == departmentId.Value).ToList();
@@ -696,7 +700,75 @@ namespace Capital_Item_Justification.Controllers
                 throw;
             }
 
-            return View("OtherRoleRequests",model);
+            return View("OtherRoleRequests", model);
         }
+
+        public async Task<IActionResult> RequesterClarifications()
+        {
+            try
+            {
+                var userId = _userManager.GetUserId(User);
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized();
+
+                var queryStatusId = await _cIJDbContext.CijStatuses
+                    .Where(x => x.StatusName == "Query" && x.IsActive)
+                    .Select(x => x.StatusId).FirstOrDefaultAsync();
+
+                var answeredStatusId = await _cIJDbContext.CijStatuses
+                    .Where(x => x.StatusName == "Answered" && x.IsActive)
+                    .Select(x => x.StatusId)
+                    .FirstOrDefaultAsync();
+
+                if (queryStatusId == 0 || answeredStatusId == 0)
+                    throw new InvalidOperationException(
+                        "Clarification statuses are not configured.");
+
+                var clarificationData = await (
+                    from c in _cIJDbContext.CijWorkflowClarifications
+                    join request in _cIJDbContext.CijRequests
+                        on c.Cijid equals request.Cijid
+                    join user in _cIJDbContext.Users
+                on c.RaisedBy equals user.Id
+                    join role in _cIJDbContext.Roles
+                        on c.RaisedByRole equals role.Id into roleGroup
+                    from role in roleGroup.DefaultIfEmpty()
+                    where c.TargetUserId == userId
+                    select new ClarificationViewModel
+                    {
+                        ClarificationId = c.ClarificationId,
+                        RaisedBy = user.FullName,
+                        RaisedByRole = role != null ? role.Name : "Unknown",
+                        ClarificationPoint = c.ClarificationPoint,
+                        RaisedOn = c.RaisedOn,
+                        Answer = c.Answer,
+                        AnsweredOn = c.AnsweredOn,
+                        StatusId=c.StatusId,
+                        Cijid=c.Cijid,
+                        CijNumber=request.Cijnumber
+                    })
+                    .OrderByDescending(x => x.RaisedOn)
+                    .ToListAsync();
+
+                var model = new RequesterClarificationViewModel
+                {
+                    PendingClarifications = clarificationData
+                        .Where(x => x.StatusId == queryStatusId)
+                        .ToList(),
+
+                    AnsweredClarifications = clarificationData
+                        .Where(x => x.StatusId == answeredStatusId)
+                        .ToList()
+                };
+                model.PendingCount = model.PendingClarifications.Count;
+                model.AnsweredCount = model.AnsweredClarifications.Count;
+                return View(model);
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
     }
 }

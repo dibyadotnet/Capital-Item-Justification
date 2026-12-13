@@ -58,4 +58,5 @@ public partial class CijWorkflowClarification
 
     public int? TargetDepartmentId { get; set; }
     public int? TargetLocationId { get; set; }
+    public string? TargetUserId { get; set; }
 }

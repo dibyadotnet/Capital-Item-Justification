@@ -212,6 +212,14 @@
                             </p>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a asp-controller="WorkFlow"
+                           asp-action="RequesterClarifications"
+                           class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "RequesterClarifications" ? "active" : "")">
+                            <i class="bi bi-chat-square-text"></i>
+                            <P>Clarification Requests</P>
+                        </a>
+                    </li>
 
                     <!-- Track My Requests -->
                     <li class="nav-item">
