@@ -993,8 +993,8 @@ namespace Capital_Item_Justification.Controllers
                 // 6. Optional: clear any role-specific temporary state here
                 //    if your application maintains such state.
 
-                TempData["SuccessMessage"] =
-                    $"Switched to {result.RoleName} successfully.";
+                //TempData["SuccessMessage"] =
+                //    $"Switched to {result.RoleName} successfully.";
 
                 // 7. Return to the dashboard
                 return RedirectToAction("Dashboard", "CIJ");

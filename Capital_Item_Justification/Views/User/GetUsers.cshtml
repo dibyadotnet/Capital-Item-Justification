@@ -282,13 +282,14 @@
                                 <th>Role</th>
                                 <th>Department</th>
                                 <th>Location</th>
+                                <th>ScopeType</th>
                                 <th>Status</th>
                                 <th style="width:110px">Action</th>
                             </tr>
                         </thead>
                         <tbody id="assignmentTableBody">
                             <tr>
-                                <td colspan="5" class="text-center">
+                                <td colspan="6" class="text-center">
                                     Select a user to view assignments.
                                 </td>
                             </tr>
@@ -306,7 +307,7 @@
                         <input type="hidden" id="assignmentId" value="0" />
                         <input type="hidden" id="assignmentUserId" name="UserId" />
                         <div class="row g-3">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="assignmentRole"
                                        class="form-label">Role</label>
                                 <select id="assignmentRole"
@@ -315,7 +316,7 @@
                                 </select>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="assignmentDepartment"
                                        class="form-label">Department</label>
                                 <select id="assignmentDepartment"
@@ -324,7 +325,7 @@
                                 </select>
                             </div>
 
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="assignmentLocation"
                                        class="form-label">Location</label>
                                 <select id="assignmentLocation"
@@ -332,14 +333,15 @@
                                     <option value="">-- Select Location --</option>
                                 </select>
                             </div>
+                            <div class="col-md-3">
+                                <label for="assignmentScopeType"
+                                       class="form-label">ScopeType</label>
+                                <select id="assignmentScopeType"
+                                        class="form-select" required>
+                                    <option value="">-- Select Scope --</option>
+                                </select>
+                            </div>
                         </div>
-
-                        @*   <div class="form-check mt-3">
-                        <input type="checkbox" id="assignmentActive"
-                        class="form-check-input" checked />
-                        <label for="assignmentActive"
-                        class="form-check-label">Active</label>
-                        </div> *@
 
                         <div class="mt-3 d-flex gap-2">
                             <button type="submit" id="btnSaveAssignment"
@@ -411,7 +413,7 @@
 
             $tbody.html(`
                                                 <tr>
-                                                    <td colspan="5" class="text-center">
+                                                    <td colspan="6" class="text-center">
                                                         <span class="spinner-border spinner-border-sm"></span>
                                                         Loading assignments...
                                                     </td>
@@ -429,7 +431,7 @@
                     if (!assignments || assignments.length === 0) {
                         $tbody.html(`
                                                             <tr>
-                                                                <td colspan="5" class="text-center text-muted">
+                                                                <td colspan="6" class="text-center text-muted">
                                                                     No assignments found. Click Add Assignment.
                                                                 </td>
                                                             </tr>
@@ -451,6 +453,7 @@
                         row.append($('<td></td>').text(a.roleName || '-'));
                         row.append($('<td></td>').text(a.departmentName || '-'));
                         row.append($('<td></td>').text(a.locationName || '-'));
+                        row.append($('<td></td>').text(a.scopeType || '-'));
                         row.append($('<td></td>').html(status));
                         let editButton = '';
                         if (a.isActive) {
@@ -484,7 +487,7 @@
 
                     $tbody.html(`
                                                         <tr>
-                                                            <td colspan="5" class="text-center text-danger">
+                                                            <td colspan="6" class="text-center text-danger">
                                                                 Unable to load assignments. Please try again.
                                                             </td>
                                                         </tr>
@@ -521,6 +524,7 @@
                     fillDropdown('#assignmentRole', data.roles);
                     fillDropdown('#assignmentDepartment', data.departments);
                     fillDropdown('#assignmentLocation', data.locations);
+                    fillDropdown('#assignmentScopeType', data.scopeTypes);
                 })
                 .fail(function () {
                     //showAssignmentMessage('Unable to load dropdown options.');
@@ -557,7 +561,8 @@
                 userId: $('#assignmentUserId').val(),
                 roleId: $('#assignmentRole').val(),
                 departmentId: Number($('#assignmentDepartment').val()) || null,
-                locationId: Number($('#assignmentLocation').val()) || null
+                locationId: Number($('#assignmentLocation').val()) || null,
+                scopeType: $('#assignmentScopeType').val()
             };
             selectedAssignmentUserId: $('#assignmentUserId').val();
             // if (!payload.userId || !payload.roleId ||
@@ -634,6 +639,8 @@
                         $('#assignmentRole').val(a.roleId);
                         $('#assignmentDepartment').val(a.departmentId);
                         $('#assignmentLocation').val(a.locationId);
+                        $('#assignmentScopeType').val(a.scopeType);
+                        
                     });
                 }
             ).fail(function (xhr) {

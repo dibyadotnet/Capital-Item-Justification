@@ -480,12 +480,12 @@ namespace Capital_Item_Justification.Controllers
                 string.IsNullOrWhiteSpace(request.UserId) ||
                 string.IsNullOrWhiteSpace(request.RoleId) ||
                 !request.DepartmentId.HasValue ||
-                !request.LocationId.HasValue)
+                !request.LocationId.HasValue || string.IsNullOrWhiteSpace(request.ScopeType))
             {
                 return BadRequest(new
                 {
                     success = false,
-                    message = "User, role, department and location are required."
+                    message = "User, role, department and location and ScopeType are required."
                 });
             }
             var loggedinUser = await _userManager.GetUserAsync(User);
@@ -532,27 +532,10 @@ namespace Capital_Item_Justification.Controllers
 
             try
             {
-                // Identity membership is unique per user and role.
-                //if (!await _userManager.IsInRoleAsync(user, role.Name!))
-                //{
-                //    var roleResult = await _userManager.AddToRoleAsync(user, role.Name!);
-
-                //    if (!roleResult.Succeeded)
-                //    {
-                //        await transaction.RollbackAsync();
-
-                //        return BadRequest(new
-                //        {
-                //            success = false,
-                //            message = string.Join("; ",
-                //                roleResult.Errors.Select(e => e.Description))
-                //        });
-                //    }
-                //}
                 if (request.AssignmentId > 0)
                 {
                     CijUserRoleAssignment? assignment = null;
-                    string scopeType = await GetScopeTypeAsync(request.DepartmentId, request.LocationId);
+                    //string scopeType = await GetScopeTypeAsync(request.DepartmentId, request.LocationId);
                     assignment = _context.CijUserRoleAssignments.Where(a => a.IsActive && a.AssignmentId == request.AssignmentId).FirstOrDefault();
                     if (assignment == null)
                     {
@@ -567,18 +550,18 @@ namespace Capital_Item_Justification.Controllers
                     assignment.LocationId = request.LocationId;
                     assignment.ModifiedBy = loggedinUser.Id;
                     assignment.ModifiedOn = DateTime.Now;
-                    assignment.ScopeType = scopeType;
+                    assignment.ScopeType = request.ScopeType;
                 }
                 else
                 {
-                    string scopeType = await GetScopeTypeAsync(request.DepartmentId, request.LocationId);
+                    //string scopeType = await GetScopeTypeAsync(request.DepartmentId, request.LocationId);
                     CijUserRoleAssignment assignment = new CijUserRoleAssignment
                     {
                         UserId = user.Id,
                         RoleId = role.Id,
                         DepartmentId = request.DepartmentId,
                         LocationId = request.LocationId,
-                        ScopeType = scopeType,
+                        ScopeType = request.ScopeType,
                         IsActive = true,
                         CreatedBy = loggedinUser.Id,
                         CreatedOn = DateTime.UtcNow
@@ -639,12 +622,20 @@ namespace Capital_Item_Justification.Controllers
                     name = l.LocationName
                 })
                 .ToList();
+            var scopeTypes = new[]
+                {
+                    new { id = "Department+Location", name = "Department+Location" },
+                    new { id = "Department", name = "Department" },
+                    new { id = "Location", name = "Location" },
+                    new { id = "Global", name = "Global" }
+                };
 
             return Json(new
             {
                 roles,
                 departments,
-                locations
+                locations,
+                scopeTypes
             });
         }
 
@@ -660,7 +651,8 @@ namespace Capital_Item_Justification.Controllers
                     x.UserId,
                     x.RoleId,
                     x.DepartmentId,
-                    x.LocationId
+                    x.LocationId,
+                    x.ScopeType
                 })
                 .FirstOrDefaultAsync();
 
@@ -675,7 +667,8 @@ namespace Capital_Item_Justification.Controllers
                 userId = assignment.UserId,
                 roleId = assignment.RoleId,
                 departmentId = assignment.DepartmentId,
-                locationId = assignment.LocationId
+                locationId = assignment.LocationId,
+                scopeType = assignment.ScopeType
             });
         }
         public class ToggleAssignmentStatusRequest

@@ -12,5 +12,7 @@ namespace Capital_Item_Justification.ViewModels
         public int? DepartmentId { get; set; }
         [Required]
         public int? LocationId { get; set; }
+        [Required]
+        public string? ScopeType { get; set; }
     }
 }

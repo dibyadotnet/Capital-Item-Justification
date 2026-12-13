@@ -21,7 +21,10 @@ namespace Capital_Item_Justification.Repository
                     @DepartmentId = {filter.DepartmentId},
                     @LocationId = {filter.LocationId},
                     @FromDate = {filter.FromDate},
-                    @ToDate = {filter.ToDate}")
+                    @ToDate = {filter.ToDate},
+                    @CostCenterId = {filter.CostCenterId},
+                    @ItemtypeId = {filter.ItemTypeId}
+                    ")
                 .AsNoTracking().ToListAsync();
 
             return result;
@@ -74,6 +77,18 @@ namespace Capital_Item_Justification.Repository
                         ? filter.ToDate.Value.Date
                         : DBNull.Value;
                 command.Parameters.Add(toDateParameter);
+
+                var costCenterParameter = command.CreateParameter();
+                costCenterParameter.ParameterName = "@CostCenterId";
+                costCenterParameter.Value =
+                    (object?)filter.CostCenterId ?? DBNull.Value;
+                command.Parameters.Add(costCenterParameter);
+
+                var itemtypeParameter = command.CreateParameter();
+                itemtypeParameter.ParameterName = "@ItemtypeId";
+                itemtypeParameter.Value =
+                    (object?)filter.ItemTypeId ?? DBNull.Value;
+                command.Parameters.Add(itemtypeParameter);
 
                 await using var reader = await command.ExecuteReaderAsync();
 

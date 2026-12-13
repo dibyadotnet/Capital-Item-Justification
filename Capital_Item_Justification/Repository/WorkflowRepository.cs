@@ -599,16 +599,9 @@ namespace Capital_Item_Justification.Repository
                     if (techinicalAssessementRole == null)
                         throw new InvalidOperationException($"Role '{nextStep.RoleName}' not found.");
 
-                    // Resolve next approver's department and location -12-Dec-2026
-                    var approverAssignment = await GetNextApproverAssignmentAsync(techinicalAssessementRole.Id, cijRequest.RequestDepartmentId, cijRequest.LocationId);
-
                     foreach (var departmentId in vm.assignedDept.Distinct())
                     {
-                        //var functionHeadApproverRole = functionHeadApprovers.FirstOrDefault(x => x.DepartmentId == departmentId);
-                        //if (functionHeadApproverRole == null)
-                        //{
-                        //    throw new InvalidOperationException($"No Function Head found for DepartmentId {departmentId}.");
-                        //}
+                        ResolvedApproverViewModel approverAssignment = await GetNextApproverAssignmentAsync(techinicalAssessementRole.Id, departmentId, cijRequest.LocationId);
                         var cijWorkflowApproval = new CijWorkflowApproval
                         {
                             Cijid = vm.cijId,
@@ -703,50 +696,55 @@ namespace Capital_Item_Justification.Repository
                 int? workflowId = await _context.CijWorkflowTransactions.Where(a => a.TransactionId == currentApproval.TransactionId)
                     .Select(x => x.WorkflowId).FirstOrDefaultAsync();
 
-
-                //if (workflowId == 1 || workflowId == 3)
-                //{
-                //    var allowedRoles = new[] { "HOD", "Function Head" };
-                //    targetRole = await _context.CijWorkflowApprovals.Where(x => x.Cijid == vm.cijId
-                //                           && x.StatusId == approvedStatusId && allowedRoles.Contains(x.ApproverRole))
-                //                          .OrderByDescending(x => x.ApprovalId).FirstOrDefaultAsync();
-
-                //}
-                //if (workflowId == 2)
-                //{
-                //    targetRole = await _context.CijWorkflowApprovals.Where(x => x.Cijid == vm.cijId
-                //                           && x.StatusId == approvedStatusId && x.ApproverRole == "Director SC")
-                //                          .OrderByDescending(x => x.ApprovalId).FirstOrDefaultAsync();
-                //}
-                //RoleViewModel? targetRole = new();
-                //if (!string.IsNullOrWhiteSpace(vm.targetRoleId))
-                //{
-                //    targetRole = await _context.Roles.Where(a => a.Id == vm.targetRoleId).Select(x => new RoleViewModel()
-                //    {
-                //        Id = x.Id,
-                //        RoleName = x.Name
-                //    }).FirstOrDefaultAsync();
-                //}
-
-                //if (targetRole == null)
-                //    throw new InvalidOperationException("Target approval not found.");
-
                 bool hasRequiredRole = vm.userRoles.Any(x => x.Equals(currentApproval.ApproverRole, StringComparison.OrdinalIgnoreCase));
                 if (!hasRequiredRole)
                     throw new UnauthorizedAccessException("You are not authorized.");
 
-                // Validate department
-                //if (currentApproval.DepartmentId.HasValue)
-                //{
-                //    if (!vm.userDepartmentId.HasValue || currentApproval.DepartmentId.Value !=vm.userDepartmentId.Value)
-                //    {
-                //        throw new UnauthorizedAccessException(
-                //            "You are not authorized for this department.");
-                //    }
-                //}
 
-                var tragetapproval = await _context.CijWorkflowApprovals.FirstOrDefaultAsync(x =>
-                            x.Cijid == vm.cijId && x.StatusId == approvedStatusId && x.ApprovalId == vm.approvalId);
+                // Target recipient details
+                string? targetUserId = null;
+                string? targetRoleId = null;
+                string? targetRoleName = null;
+                int? targetDepartmentId = null;
+                int? targetLocationId = null;
+                // APPROVAL ID = 0 means Requester
+                if (vm.approvalId == 0)
+                {
+                    var requesterRoleId = await _context.Roles.Where(x => x.Name == "Requester")
+                          .Select(x => x.Id).FirstOrDefaultAsync();
+                    var requester = await _context.CijRequests
+                        .Where(x => x.Cijid == vm.cijId)
+                        .Select(x => new
+                        {
+                            x.CreatedBy,
+                            x.RequestDepartmentId,
+                            x.LocationId
+                        })
+                        .FirstOrDefaultAsync();
+
+                    if (requester == null)
+                        throw new InvalidOperationException("Requester not found.");
+
+                    targetUserId = requester.CreatedBy;
+                    targetRoleId = requesterRoleId;
+                    targetRoleName = "Requester";
+                    targetDepartmentId = requester.RequestDepartmentId;
+                    targetLocationId = requester.LocationId;
+                }
+                else
+                {
+                    // Normal workflow role recipient
+                    var targetApproval = await _context.CijWorkflowApprovals.FirstOrDefaultAsync(x =>
+                             x.Cijid == vm.cijId && x.StatusId == approvedStatusId && x.ApprovalId == vm.approvalId);
+
+                    if (targetApproval == null)
+                        throw new InvalidOperationException("Target approval not found.");
+
+                    targetRoleId = targetApproval.ApproverRoleId;
+                    targetRoleName = targetApproval.ApproverRole;
+                    targetDepartmentId = targetApproval.DepartmentId;
+                    targetLocationId = targetApproval.LocationId;
+                }
 
                 var clarification = new CijWorkflowClarification
                 {
@@ -756,15 +754,16 @@ namespace Capital_Item_Justification.Repository
                     StepId = currentApproval.StepId ?? 0,
                     RaisedBy = vm.userId,
                     RaisedByRole = currentApproval.ApproverRoleId,
-                    TargetRoleId = tragetapproval?.ApproverRoleId, //targetRole.Id,
-                    TargetRoleName = tragetapproval?.ApproverRole,
+                    TargetRoleId = targetRoleId,
+                    TargetRoleName = targetRoleName,
                     ClarificationPoint = vm.ClarificationPoint,
                     RaisedOn = DateTime.Now,
                     StatusId = queryStatusId,
                     CreatedBy = vm.userId,
                     CreatedOn = DateTime.UtcNow,
-                    TargetDepartmentId = tragetapproval.DepartmentId,
-                    TargetLocationId = tragetapproval.LocationId
+                    TargetDepartmentId = targetDepartmentId,
+                    TargetLocationId = targetLocationId,
+                    TargetUserId=targetUserId
                 };
 
                 _context.CijWorkflowClarifications.Add(clarification);
@@ -1929,26 +1928,64 @@ namespace Capital_Item_Justification.Repository
         }
         public async Task<List<RoleViewModel>> GetRoleToSendQueryAsync(int approvalId, int cijId)
         {
-            var approvedStatusId = await _context.CijStatuses
-                .Where(x => x.StatusName == "Approved")
+            var statusIds = await _context.CijStatuses
+                .Where(x => x.StatusName == "Approved" || x.StatusName == "Submitted")
                 .Select(x => x.StatusId)
-                .FirstOrDefaultAsync();
+                .ToListAsync();
 
-            var approvedRoles = await (
+            var approvalRoles = await (
                 from a in _context.CijWorkflowApprovals
-                join b in _context.Roles on a.ApproverRoleId equals b.Id
+                join b in _context.Roles
+                    on a.ApproverRoleId equals b.Id
                 join d in _context.CijDepartments
                     on a.DepartmentId equals d.DepartmentId into departmentGroup
                 from d in departmentGroup.DefaultIfEmpty()
-                where a.Cijid == cijId && a.StatusId == approvedStatusId
+                where a.Cijid == cijId
+                      && statusIds.Contains(a.StatusId)
+                select new
+                {
+                    ApprovalId = a.ApprovalId,
+                    RoleName = b.Name,
+                    DepartmentName = d != null ? d.DepartmentName : null
+                })
+                .ToListAsync();
+
+            var roles = approvalRoles
+                .GroupBy(x => new
+                {
+                    x.RoleName,
+                    DepartmentName = x.RoleName == "Technical Assessment"
+                        ? x.DepartmentName
+                        : null
+                })
+                .Select(g => new RoleViewModel
+                {
+                    ApprovalId = (int)g.First().ApprovalId,
+                    RoleName = g.Key.RoleName == "Technical Assessment"
+                        ? $"{g.Key.RoleName} - {g.Key.DepartmentName}"
+                        : g.Key.RoleName
+                })
+                .ToList();
+
+            // Fetch Requester
+            var requester = await (
+                from r in _context.CijRequests
+                join u in _context.Users on r.CreatedBy equals u.Id
+                where r.Cijid == cijId
                 select new RoleViewModel
                 {
-                    ApprovalId = (int)a.ApprovalId,
-                    RoleName = d == null ? b.Name : $"{b.Name} - {d.DepartmentName}"
+                    ApprovalId = 0,
+                    RoleName = "Requester"
                 })
-                .Distinct().ToListAsync();
+                .FirstOrDefaultAsync();
 
-            return approvedRoles;
+            if (requester != null)
+            {
+                roles.Add(requester);
+            }
+
+
+            return roles;
         }
 
         public async Task<List<UpcomingRequestsViewModel>> GetOtherRoleRequestsAsync()
@@ -1975,58 +2012,12 @@ namespace Capital_Item_Justification.Repository
 
             return results;
         }
+
         private async Task<ResolvedApproverViewModel> GetNextApproverAssignmentAsync(string roleId, int requesterDepartmentId, int requesterLocationId)
         {
-            // Get All Department ID
-            var allDepartmentId = await _context.CijDepartments
-                .Where(x => x.DepartmentName == "All")
-                .Select(x => (int?)x.DepartmentId)
-                .FirstOrDefaultAsync();
-
-            // Get All Location ID
-            var allLocationId = await _context.CijLocations
-                .Where(x => x.LocationName == "All")
-                .Select(x => (int?)x.LocationId)
-                .FirstOrDefaultAsync();
-
-            if (!allDepartmentId.HasValue || !allLocationId.HasValue)
-            {
-                throw new Exception(
-                    "All Department or All Location master configuration is missing.");
-            }
-
-            // Find matching active assignments
+            // Fetch active assignments and ScopeType from database
             var assignments = await _context.CijUserRoleAssignments
-                .Where(x =>
-                    x.RoleId == roleId &&
-                    x.IsActive &&
-                    (
-                        // Specific Department + Location
-                        (x.ScopeType == "Specific" &&
-                         x.DepartmentId == requesterDepartmentId &&
-                         x.LocationId == requesterLocationId)
-
-                        ||
-
-                        // Specific Department + All Locations
-                        (x.ScopeType == "Department" &&
-                         x.DepartmentId == requesterDepartmentId &&
-                         x.LocationId == allLocationId)
-
-                        ||
-
-                        // All Departments + Specific Location
-                        (x.ScopeType == "Location" &&
-                         x.DepartmentId == allDepartmentId &&
-                         x.LocationId == requesterLocationId)
-
-                        ||
-
-                        // All Departments + All Locations
-                        (x.ScopeType == "Global" &&
-                         x.DepartmentId == allDepartmentId &&
-                         x.LocationId == allLocationId)
-                    ))
+                .Where(x => x.RoleId == roleId && x.IsActive)
                 .Select(x => new ResolvedApproverViewModel
                 {
                     DepartmentId = x.DepartmentId.Value,
@@ -2035,39 +2026,42 @@ namespace Capital_Item_Justification.Repository
                 })
                 .Distinct().ToListAsync();
 
-            // Step 2: Select matching assignment based on priority
+            if (assignments.Count == 0)
+            {
+                throw new Exception($"No active assignment found for role: {roleId}");
+            }
+
+            // Match assignments based on ScopeType
             var selectedAssignment = assignments
+                .Where(x =>
+                    (x.ScopeType == "Department+Location" &&
+                     x.DepartmentId == requesterDepartmentId &&
+                     x.LocationId == requesterLocationId)
+                    ||
+                    (x.ScopeType == "Department" &&
+                     x.DepartmentId == requesterDepartmentId)
+                    ||
+                    (x.ScopeType == "Location" &&
+                     x.LocationId == requesterLocationId)
+                    ||
+                    (x.ScopeType == "Global")
+                )
                 .OrderBy(x =>
-                    x.ScopeType == "Specific" ? 1 :
+                    x.ScopeType == "Department+Location" ? 1 :
                     x.ScopeType == "Department" ? 2 :
                     x.ScopeType == "Location" ? 3 :
                     x.ScopeType == "Global" ? 4 : 99)
                 .FirstOrDefault();
 
-            // Step 3: If no scope matches, check using RoleId alone
             if (selectedAssignment == null)
             {
-                var roleAssignments = await _context.CijUserRoleAssignments
-                    .Where(x => x.RoleId == roleId && x.IsActive)
-                    .Select(x => new ResolvedApproverViewModel
-                    {
-                        DepartmentId = x.DepartmentId.Value,
-                        LocationId = x.LocationId.Value,
-                        ScopeType = x.ScopeType
-                    })
-                    .Distinct().ToListAsync();
-
-                if (roleAssignments.Count == 0)
-                    throw new Exception($"No active assignment found for role: {roleId}");
-
-                //if (roleAssignments.Count > 1)
-                //    throw new Exception(
-                //        $"Multiple assignments found for role: {roleId}. Cannot determine department and location.");
-
-                selectedAssignment = roleAssignments.FirstOrDefault();
+                throw new Exception(
+                    $"No matching assignment found for role: {roleId}, " +
+                    $"Department: {requesterDepartmentId}, Location: {requesterLocationId}");
             }
 
             return selectedAssignment;
         }
+
     }
 }

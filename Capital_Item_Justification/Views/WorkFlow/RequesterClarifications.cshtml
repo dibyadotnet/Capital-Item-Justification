@@ -1,0 +1,338 @@
+﻿@model Capital_Item_Justification.ViewModels.RequesterClarificationViewModel
+
+<div class="container-fluid py-3">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="fas fa-comments text-primary me-2"></i>
+                Clarification Requests
+            </h4>
+            <p class="text-muted mb-0">
+                Review and respond to clarification requests raised by approvers.
+            </p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 border-start border-4 border-warning">
+                <div class="card-body">
+                    <div class="text-muted small">Pending Clarifications</div>
+                    <h3 class="fw-bold text-warning mt-2">
+                        @Model.PendingCount
+                    </h3>
+                    <small class="text-muted">
+                        Require your response
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 border-start border-4 border-success">
+                <div class="card-body">
+                    <div class="text-muted small">Answered Clarifications</div>
+                    <h3 class="fw-bold text-success mt-2">
+                        @Model.AnsweredCount
+                    </h3>
+                    <small class="text-muted">
+                        Responses submitted
+                    </small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Main Card -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <h6 class="fw-bold mb-0">
+                Clarification Details
+            </h6>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-3" id="clarificationTabs">
+
+                <li class="nav-item">
+                    <button class="nav-link active"
+                            data-bs-toggle="tab"
+                            data-bs-target="#pendingTab"
+                            type="button">
+
+                        Pending
+                        <span class="badge bg-warning text-dark ms-1">
+                            @Model.PendingCount
+                        </span>
+                    </button>
+                </li>
+
+                <li class="nav-item">
+                    <button class="nav-link"
+                            data-bs-toggle="tab"
+                            data-bs-target="#answeredTab"
+                            type="button">
+
+                        Answered
+                        <span class="badge bg-success ms-1">
+                            @Model.AnsweredCount
+                        </span>
+                    </button>
+                </li>
+
+            </ul>
+
+            <div class="tab-content">
+
+                <!-- Pending Tab -->
+                <div class="tab-pane fade show active" id="pendingTab">
+
+                    @if (Model.PendingClarifications.Any())
+                    {
+                        @foreach (var item in Model.PendingClarifications)
+                        {
+                            <div class="card border mb-3 clarification-card">
+
+                                <div class="card-body">
+
+                                    <div class="d-flex justify-content-between flex-wrap mb-3">
+
+                                        <div>
+                                            <h6 class="fw-bold text-primary mb-1">
+                                                @item.CijNumber
+                                            </h6>
+
+                                            <small class="text-muted">
+                                                Raised by: @item.RaisedBy
+                                                (@item.RaisedByRole)
+                                            </small>
+                                        </div>
+
+                                        <div class="text-end">
+                                            <span class="badge bg-warning text-dark">
+                                                Pending Response
+                                            </span>
+
+                                            <div class="small text-muted mt-2">
+                                                @item.RaisedOn.ToString("dd-MMM-yyyy hh:mm tt")
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="p-3 bg-light rounded mb-3">
+
+                                        <label class="fw-semibold mb-2">
+                                            Clarification Point
+                                        </label>
+
+                                        <p class="mb-0">
+                                            @item.ClarificationPoint
+                                        </p>
+
+                                    </div>
+
+                                    <div class="text-end">
+
+                                        <button class="btn btn-primary btn-sm"
+                                                type="button"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#answer_@item.ClarificationId">
+
+                                            <i class="fas fa-reply me-1"></i>
+                                            Submit Answer
+
+                                        </button>
+
+                                    </div>
+
+                                    <!-- Answer Form -->
+                                    <div class="collapse mt-3"
+                                         id="answer_@item.ClarificationId">
+
+                                        <div class="border rounded p-3">
+
+                                            <form asp-controller="WorkFlow"
+                                                  asp-action="AnswerClarification"
+                                                  method="post">
+
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="cijId" value="@item.Cijid" />
+                                                <input type="hidden" name="clarificationId" value="@item.ClarificationId" />
+                                                <label class="form-label fw-semibold">
+                                                    Your Response
+                                                    <span class="text-danger">*</span>
+                                                </label>
+
+                                                <textarea name="answer"
+                                                          class="form-control"
+                                                          rows="4"
+                                                          maxlength="2000"
+                                                          required
+                                                          placeholder="Enter your clarification response..."></textarea>
+
+                                                <div class="d-flex justify-content-end gap-2 mt-3">
+
+                                                    <button type="button"
+                                                            class="btn btn-outline-secondary btn-sm"
+                                                            data-bs-toggle="collapse"
+                                                            data-bs-target="#answer_@item.ClarificationId">
+                                                        Cancel
+                                                    </button>
+
+                                                    <button type="submit"
+                                                            class="btn btn-success btn-sm">
+                                                        <i class="fas fa-paper-plane me-1"></i>
+                                                        Submit Answer
+                                                    </button>
+
+                                                </div>
+
+                                            </form>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+
+                            <h6 class="fw-bold">
+                                No Pending Clarifications
+                            </h6>
+
+                            <p class="text-muted mb-0">
+                                You currently have no clarification requests requiring your response.
+                            </p>
+
+                        </div>
+                    }
+
+                </div>
+
+                <!-- Answered Tab -->
+                <div class="tab-pane fade" id="answeredTab">
+
+                    @if (Model.AnsweredClarifications.Any())
+                    {
+                        @foreach (var item in Model.AnsweredClarifications)
+                        {
+                            <div class="card border mb-3">
+
+                                <div class="card-body">
+
+                                    <div class="d-flex justify-content-between flex-wrap mb-3">
+
+                                        <div>
+                                            <h6 class="fw-bold text-primary mb-1">
+                                                @item.CijNumber
+                                            </h6>
+
+                                            <small class="text-muted">
+                                                Raised by: @item.RaisedBy
+                                                (@item.RaisedByRole)
+                                            </small>
+                                        </div>
+
+                                        <div class="text-end">
+                                            <span class="badge bg-success">
+                                                Answered
+                                            </span>
+
+                                            <div class="small text-muted mt-2">
+                                                Answered:
+                                                @(item.AnsweredOn?.ToString("dd-MMM-yyyy hh:mm tt"))
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="p-3 bg-light rounded mb-3">
+
+                                        <label class="fw-semibold mb-2">
+                                            Clarification Point
+                                        </label>
+
+                                        <p class="mb-0">
+                                            @item.ClarificationPoint
+                                        </p>
+
+                                    </div>
+
+                                    <div class="p-3 rounded border-start border-4 border-success bg-white">
+
+                                        <label class="fw-semibold text-success mb-2">
+                                            Your Submitted Answer
+                                        </label>
+
+                                        <p class="mb-0">
+                                            @item.Answer
+                                        </p>
+
+                                    </div>
+
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+
+                            <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+
+                            <h6 class="fw-bold">
+                                No Answered Clarifications
+                            </h6>
+
+                            <p class="text-muted mb-0">
+                                Your submitted clarification responses will appear here.
+                            </p>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+
+    .clarification-card {
+        transition: box-shadow 0.2s ease;
+    }
+
+        .clarification-card:hover {
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+    .nav-tabs .nav-link {
+        color: #495057;
+        font-weight: 500;
+    }
+
+        .nav-tabs .nav-link.active {
+            color: #0d6efd;
+            font-weight: 600;
+        }
+</style>
