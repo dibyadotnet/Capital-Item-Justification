@@ -12,6 +12,7 @@ using Capital_Item_Justification.PDF;
 using Serilog;
 using System.IO;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -159,10 +160,36 @@ app.UseSerilogRequestLogging();
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Error/Error");
     app.UseHsts();
 }
+else
+{
+    app.UseExceptionHandler(errorApp =>
+    {
+        errorApp.Run(async context =>
+        {
+            var exceptionFeature =
+                context.Features.Get<IExceptionHandlerPathFeature>();
 
+            var logger = context.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+            if (exceptionFeature?.Error != null)
+            {
+                logger.LogError(
+                    exceptionFeature.Error,
+                    "Unhandled exception occurred at {Path}",
+                    exceptionFeature.Path
+                );
+            }
+
+            context.Response.Redirect("/Error/Error");
+            await Task.CompletedTask;
+        });
+    });
+}
+app.UseStatusCodePagesWithReExecute("/Error/{0}");
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
