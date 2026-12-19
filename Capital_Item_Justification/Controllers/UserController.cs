@@ -265,6 +265,18 @@ namespace Capital_Item_Justification.Controllers
                 return NotFound();
             }
 
+            // Check whether email belongs to another user
+            var existingUser = await _userManager.FindByEmailAsync(model.Email);
+
+            if (existingUser != null && existingUser.Id != user.Id)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Email),
+                    "This email address is already registered.");
+
+                return View("EditUser", model);
+            }
+
             user.EmployeeCode = model.EmployeeCode;
             user.FullName = model.FullName;
             user.Email = model.Email;
