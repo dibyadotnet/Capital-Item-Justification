@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Security.Policy;
 using Capital_Item_Justification.ViewModels;
 using Capital_Item_Justification.Models;
+using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Capital_Item_Justification.Services
 {
@@ -18,172 +19,232 @@ namespace Capital_Item_Justification.Services
         private readonly ICIJMainRepository _cijMainRepository;
         private readonly ILogger<EmailService> _logger;
         private readonly string url;
-        public EmailService(ICIJMainRepository cijMainRepository, ILogger<EmailService> logger, IConfiguration configuration)
+        private readonly CIJDbContext _context;
+        public EmailService(ICIJMainRepository cijMainRepository, ILogger<EmailService> logger, IConfiguration configuration,
+            CIJDbContext context)
         {
             _cijMainRepository = cijMainRepository;
             _logger = logger;
             url = configuration["ApplicationSettings:Url"]
                    ?? throw new InvalidOperationException("Url is not configured.");
+            _context = context;
         }
+
 
         public async Task SendEmailAsync(int cijId, string action, int? approvalId, int? clarificationId)
         {
-            CIJMainViewModel? cijRequest = new();
+            CIJMainViewModel? cijRequest = null;
+            List<CijNotification> notificationLogs = new();
+
+            string emailAction = action?.Trim() ?? "";
+            string cijNumber = "";
+
             try
             {
                 cijRequest = await _cijMainRepository.GetCIJById(cijId);
 
-                if (cijRequest == null)
+                if (cijRequest?.CIJRequest == null)
                 {
-                    _logger.LogError("CIJ request not found for CIJ ID {CijId}", cijId);
+                    _logger.LogError(
+                        "CIJ request not found for CIJ ID {CijId}", cijId);
                     return;
                 }
 
-                string emailAction;
+                cijNumber = cijRequest.CIJRequest.CIJSNumber;
+
                 string subject;
-                string body = string.Empty;
                 List<EmailViewModel>? emails = new();
-                switch (action.Trim())
+
+                switch (emailAction)
                 {
                     case "Submitted":
                     case "Approve":
                         emailAction = "Pending";
-                        subject = $"CIJ {cijRequest.CIJRequest.CIJSNumber} - {emailAction}";
-                        emails = await _cijMainRepository.GetApproveEmail(cijId, emailAction);
+                        subject = $"CIJ {cijNumber} - {emailAction}";
+                        emails = await _cijMainRepository.GetApproveEmail(
+                            cijId, emailAction);
                         break;
 
                     case "Query":
                         emailAction = "Query";
-                        subject = $"CIJ {cijRequest.CIJRequest.CIJSNumber} - {emailAction}";
-                        emails = await _cijMainRepository.GetQueryEmail(cijId, approvalId);
+                        subject = $"CIJ {cijNumber} - {emailAction}";
+                        emails = await _cijMainRepository.GetQueryEmail(
+                            cijId, approvalId);
                         break;
 
                     case "Answer":
                         emailAction = "Answered";
-                        subject = $"CIJ {cijRequest.CIJRequest.CIJSNumber} - {emailAction}";
-                        emails = await _cijMainRepository.GetAnsweredEmail(cijId, clarificationId);
+                        subject = $"CIJ {cijNumber} - {emailAction}";
+                        emails = await _cijMainRepository.GetAnsweredEmail(
+                            cijId, clarificationId);
                         break;
 
                     case "Rejected":
                         emailAction = "Rejected";
-                        subject = $"CIJ {cijRequest.CIJRequest.CIJSNumber} - {emailAction}";
+                        subject = $"CIJ {cijNumber} - {emailAction}";
                         emails = await _cijMainRepository.GetRejectedEmail(cijId);
                         break;
 
                     default:
-                        _logger.LogWarning("Unsupported email action {Action} for CIJ {CijNumber}", action, cijRequest.CIJRequest.CIJSNumber);
+                        _logger.LogWarning(
+                            "Unsupported email action {Action}", action);
                         return;
                 }
 
                 if (emails == null || emails.Count == 0)
                 {
-                    _logger.LogWarning("No email recipients found for CIJ {CijNumber}, action {Action}", cijRequest.CIJRequest.CIJSNumber, emailAction);
+                    _logger.LogWarning(
+                        "No recipients found for CIJ {CijNumber}", cijNumber);
                     return;
                 }
 
-                // Build the email body using the recipient's first name.
+                // Prepare notification records.
+                foreach (var recipient in emails)
+                {
+                    if (string.IsNullOrWhiteSpace(recipient.approverEmail))
+                        continue;
+
+                    try
+                    {
+                        _ = new MailAddress(recipient.approverEmail.Trim());
+                    }
+                    catch (FormatException)
+                    {
+                        _logger.LogWarning(
+                            "Invalid email address: {Email}",
+                            recipient.approverEmail);
+                        continue;
+                    }
+
+                    notificationLogs.Add(new CijNotification
+                    {
+                        Cijid = cijId,
+                        NotificationType = emailAction,
+                        RecipientName = recipient.approverName,
+                        RecipientEmail = recipient.approverEmail.Trim(),
+                        NotificationStatus = "Pending",
+                        CreatedOn = DateTime.Now
+                    });
+                }
+
+                if (notificationLogs.Count == 0)
+                    return;
+
+                // INSERT notification records as Pending.
+                _context.CijNotifications.AddRange(notificationLogs);
+                await _context.SaveChangesAsync();
+
                 var config = await _cijMainRepository.GetEmailConfig();
 
                 if (config == null)
-                {
-                    _logger.LogError("SMTP email configuration was not found.");
-                    return;
-                }
+                    throw new Exception("SMTP configuration not found.");
 
                 if (string.IsNullOrWhiteSpace(config.Username) ||
                     string.IsNullOrWhiteSpace(config.Password) ||
                     string.IsNullOrWhiteSpace(config.SmtpServer) ||
                     config.SmtpPort <= 0)
                 {
-                    _logger.LogError("SMTP configuration is incomplete.");
-                    return;
+                    throw new Exception("SMTP configuration is incomplete.");
                 }
 
                 using var message = new MailMessage();
 
                 message.From = new MailAddress(config.Username, "CIJ System");
 
-                // Add all valid recipient email addresses.
-                foreach (var recipient in emails)
+                string body = "";
+
+                foreach (var recipient in notificationLogs)
                 {
-                    if (string.IsNullOrWhiteSpace(recipient.approverEmail))
-                    {
-                        _logger.LogWarning("Recipient email is empty for CIJ {CijNumber}", cijRequest.CIJRequest.CIJSNumber);
-                        continue;
-                    }
+                    string approverName = recipient.RecipientName?
+                        .Trim()
+                        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .FirstOrDefault() ?? "";
 
-                    string approverName = recipient.approverName?.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-
-                    // Generate the correct email body for each recipient.
                     string recipientBody = emailAction switch
                     {
-                        "Pending" => PendingEmail(cijRequest.CIJRequest.CIJSNumber, approverName, cijRequest.CIJRequest.RequestDate),
+                        "Pending" => PendingEmail(
+                            cijNumber, approverName,
+                            cijRequest.CIJRequest.RequestDate),
 
-                        "Query" => QueryEmail(cijRequest.CIJRequest.CIJSNumber, approverName, cijRequest.CIJRequest.RequestDate),
+                        "Query" => QueryEmail(
+                            cijNumber, approverName,
+                            cijRequest.CIJRequest.RequestDate),
 
-                        "Answered" => AnsweredEmail(cijRequest.CIJRequest.CIJSNumber, approverName, cijRequest.CIJRequest.RequestDate),
+                        "Answered" => AnsweredEmail(
+                            cijNumber, approverName,
+                            cijRequest.CIJRequest.RequestDate),
 
-                        "Rejected" => RejectedEmail(cijRequest.CIJRequest.CIJSNumber, approverName, cijRequest.CIJRequest.RequestDate),
+                        "Rejected" => RejectedEmail(
+                            cijNumber, approverName,
+                            cijRequest.CIJRequest.RequestDate),
 
                         _ => string.Empty
                     };
 
-                    // Use BCC so recipients do not see each other's addresses.
-                    message.Bcc.Add(recipient.approverEmail.Trim());
+                    message.Bcc.Add(recipient.RecipientEmail);
 
-                    // All recipients receive the same body. If your email
-                    // templates contain personalized greetings, send separate
-                    // messages per recipient instead of using BCC.
                     if (string.IsNullOrEmpty(body))
-                    {
                         body = recipientBody;
-                    }
-                }
-
-                if (message.Bcc.Count == 0)
-                {
-                    _logger.LogWarning("No valid email addresses found for CIJ {CijNumber}", cijRequest.CIJRequest.CIJSNumber);
-                    return;
                 }
 
                 message.Subject = subject;
                 message.Body = body;
                 message.IsBodyHtml = true;
 
-                using var smtpClient = new SmtpClient(config.SmtpServer, config.SmtpPort)
+                using var smtpClient = new SmtpClient(
+                    config.SmtpServer, config.SmtpPort)
                 {
                     EnableSsl = true,
                     UseDefaultCredentials = false,
-                    Credentials = new NetworkCredential(config.Username, config.Password)
+                    Credentials = new NetworkCredential(
+                        config.Username, config.Password)
                 };
-
-                _logger.LogInformation(
-                    "Sending CIJ email. SMTP={SmtpServer}:{SmtpPort}, " +
-                    "CIJ={CijNumber}, Action={Action}, RecipientCount={RecipientCount}",
-                    config.SmtpServer,
-                    config.SmtpPort,
-                    cijRequest.CIJRequest.CIJSNumber,
-                    emailAction,
-                    message.Bcc.Count);
 
                 await smtpClient.SendMailAsync(message);
 
+                // UPDATE notification records as Sent.
+                foreach (var notification in notificationLogs)
+                {
+                    notification.NotificationStatus = "Sent";
+                }
+
+                await _context.SaveChangesAsync();
+
                 _logger.LogInformation(
-                    "CIJ email sent successfully for CIJ {CijNumber}, action {Action}",
-                    cijRequest.CIJRequest.CIJSNumber,
-                    emailAction);
+                    "Email sent successfully. CIJ={CijNumber}, Action={Action}",
+                    cijNumber, emailAction);
             }
             catch (Exception ex)
             {
                 _logger.LogError(
                     ex,
-                    "Failed to send CIJ email. CIJ ID={CijId}, " +
-                    "CIJ Number={CijNumber}, Action={Action}",
-                cijId,
-                    cijRequest.CIJRequest.CIJSNumber,
-                    action);
+                    "Failed to send CIJ email. CIJ={CijNumber}, Action={Action}",
+                    cijNumber, action);
+
+                // UPDATE existing notification records as Failed.
+                foreach (var notification in notificationLogs)
+                {
+                    notification.NotificationStatus = "Failed";
+                    notification.ErrorMessage = ex.Message;
+                }
+
+                if (notificationLogs.Count > 0)
+                {
+                    try
+                    {
+                        await _context.SaveChangesAsync();
+                    }
+                    catch (Exception dbEx)
+                    {
+                        _logger.LogError(
+                            dbEx,
+                            "Failed to update notification records for CIJ {CijId}",
+                            cijId);
+                    }
+                }
             }
         }
+
 
         private string PendingEmail(string cijNumber, string approverName, DateOnly requestDate)
         {

@@ -1,59 +1,209 @@
 ﻿@model Capital_Item_Justification.ViewModels.ApprovalDetailViewModel
 
-<div class="modal fade" id="queryModal" tabindex="-1" aria-labelledby="queryModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <form asp-action="SendClarification" asp-controller="WorkFlow" method="post" class="send-clarification-form">
+<div class="modal fade" id="queryModal" tabindex="-1"
+     aria-labelledby="queryModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered query-modal-dialog">
+        <div class="modal-content query-modal-content">
+
+            <form asp-action="SendClarification"
+                  asp-controller="WorkFlow"
+                  method="post"
+                  class="send-clarification-form">
+
                 @Html.AntiForgeryToken()
-                <div class="modal-header">
-                    <h5 class="modal-title"
-                        id="queryModalLabel">
+
+                <!-- Modal Header -->
+                <div class="modal-header query-modal-header">
+
+                    <h5 class="modal-title" id="queryModalLabel">
                         <i class="bi bi-question-circle me-2"></i>
                         Send for Clarification
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal">
+
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
                     </button>
                 </div>
-                <div class="modal-body">
-                    <input type="hidden" name="cijId" value="@Model.Cijid" />
-                    <input type="hidden" name="workflowApprovalId" value="@Model.workflowApprovalId" />
 
-                    <div class="row mb-3">
-                        <div class="col-md-8">
-                        <label class="form-label fw-bold">
+                <!-- Modal Body -->
+                <div class="modal-body query-modal-body">
+
+                    <input type="hidden" name="cijId" value="@Model.Cijid" />
+                    <input type="hidden" name="workflowApprovalId"
+                           value="@Model.workflowApprovalId" />
+
+                    <!-- Clarification Point -->
+                    <div class="mb-4">
+
+                        <label class="form-label fw-semibold">
                             Clarification Point
                             <span class="text-danger">*</span>
                         </label>
-                            <textarea name="clarificationPoint" id="clarificationPoint" class="form-control custom-textarea" rows="6"
+
+                        <textarea name="clarificationPoint"
+                                  id="clarificationPoint"
+                                  class="form-control custom-textarea"
+                                  rows="4"
+                                  maxlength="2000"
+                                  required
                                   placeholder="Enter your clarification point..."></textarea>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">
-                                Assign Query To
-                                <span class="text-danger">*</span>
-                            </label>
-                            <select id="approvalId" name="approvalId" asp-items="Model.TargetRoles" class="form-select">
-                                <option value="">-- Select Role --</option>
-                            </select>
-                        </div>
+
+                    </div>
+
+                    <!-- Assign Query To -->
+                    <div class="mb-2">
+
+                        <label class="form-label fw-semibold">
+                            Assign Query To
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <select id="approvalId"
+                                name="approvalId"
+                                asp-items="Model.TargetRoles"
+                                class="form-select"
+                                required>
+
+                            <option value="">-- Select Role --</option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- Information Message -->
+                    <div class="query-info-message">
+
+                        <i class="bi bi-info-circle-fill me-2"></i>
+
+                        <span>
+                            A query will be sent to the selected role.
+                            The approval workflow will remain on hold
+                            until the clarification is responded to.
+                        </span>
+
                     </div>
 
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                <!-- Modal Footer -->
+                <div class="modal-footer query-modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary px-4"
+                            data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i>
                         Cancel
                     </button>
-                    <button type="submit" value="Query" class="btn btn-success">
+
+                    <button type="submit"
+                            value="Query"
+                            class="btn btn-success px-4">
+                        <i class="bi bi-send me-1"></i>
                         Submit Query
                     </button>
+
                 </div>
+
             </form>
+
         </div>
     </div>
 </div>
 
 <style>
+
+    /* Modal */
+    .query-modal-dialog {
+        max-width: 700px;
+    }
+
+    .query-modal-content {
+        border: none;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Header */
+    .query-modal-header {
+        background: #0d6efd;
+        color: #fff;
+        padding: 16px 22px;
+        border-bottom: none;
+    }
+
+        .query-modal-header .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+    /* Body */
+    .query-modal-body {
+        padding: 24px;
+        background: #fff;
+    }
+
+        .query-modal-body .form-label {
+            font-size: 14px;
+            color: #343a40;
+            margin-bottom: 8px;
+        }
+
+        .query-modal-body .form-control,
+        .query-modal-body .form-select {
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+
+            .query-modal-body .form-control:focus,
+            .query-modal-body .form-select:focus {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+            }
+
+    .custom-textarea {
+        resize: vertical;
+        min-height: 110px;
+    }
+
+    /* Information message */
+    .query-info-message {
+        display: flex;
+        align-items: flex-start;
+        background: #e7f1ff;
+        border: 1px solid #cfe2ff;
+        border-radius: 8px;
+        padding: 13px 15px;
+        color: #084298;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+        .query-info-message i {
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+    /* Footer */
+    .query-modal-footer {
+        padding: 16px 22px;
+        border-top: 1px solid #dee2e6;
+        background: #fff;
+    }
+
+        .query-modal-footer .btn {
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 9px 18px;
+        }
+
+    /* Validation */
     .custom-textarea.is-invalid,
     .form-select.is-invalid {
         border-color: #dc3545 !important;
@@ -64,5 +214,32 @@
         .form-select.is-invalid:focus {
             border-color: #dc3545 !important;
             box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.15);
+        }
+
+    @@media (max-width: 576px) {
+        .query-modal-body {
+            padding: 18px;
+        }
+
+        .query-modal-footer {
+            padding: 12px 18px;
+        }
+
+            .query-modal-footer .btn {
+                flex: 1;
+            }
+    }
+
+    .query-modal-body .form-select {
+        height: 40px !important;
+        min-height: 40px !important;
+        padding: 6px 35px 6px 12px !important;
+        line-height: 1.5 !important;
+        font-size: 14px;
+        box-sizing: border-box;
+    }
+
+        .query-modal-body .form-select option {
+            padding: 8px;
         }
 </style>
