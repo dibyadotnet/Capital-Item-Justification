@@ -71,7 +71,7 @@
 
             <!-- Clarification History -->
             <li class="nav-item" role="presentation">
-                <button class="nav-link"
+                <button class="nav-link @(Model.CanAnswerClarification ? " active" : "")"
                         id="clarification-tab"
                         data-bs-toggle="tab"
                         data-bs-target="#clarification-pane"
@@ -114,7 +114,7 @@
 
                 <!-- Approval Action -->
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active"
+                    <button class="nav-link @(!Model.CanAnswerClarification ? " active" : "")"
                             id="action-tab"
                             data-bs-toggle="tab"
                             data-bs-target="#action-pane"
@@ -139,7 +139,7 @@
             <!-- Clarification History Tab -->
             <!-- ============================= -->
 
-            <div class="tab-pane fade"
+            <div class="tab-pane @(Model.CanAnswerClarification ? " fade show active" : " fade")"
                  id="clarification-pane"
                  role="tabpanel"
                  aria-labelledby="clarification-tab">
@@ -184,21 +184,23 @@
                 <!-- Approval Action Tab -->
                 <!-- ============================= -->
 
-                <div class="tab-pane fade show active"
+
+                <div class="tab-pane @(!Model.CanAnswerClarification ? " fade show active" : " fade") "
                      id="action-pane"
                      role="tabpanel"
                      aria-labelledby="action-tab">
 
-                    <div class="card card-warning card-outline mb-0">
+                    <div class="card approval-action-card mb-0">
 
-                        <div class="card-header">
+                        <!-- Header -->
+                        <div class="card-header approval-action-header">
                             <h5 class="card-title mb-0">
                                 <i class="bi bi-person-check me-2"></i>
                                 Approval Action
                             </h5>
                         </div>
 
-                        <div class="card-body">
+                        <div class="card-body p-4">
 
                             <form id="approvalForm"
                                   method="post"
@@ -211,196 +213,250 @@
                                 <input type="hidden" name="workflowApprovalId" value="@Model.workflowApprovalId" />
                                 <input type="hidden" name="action" id="approvalAction" />
 
-                                <div class="row">
+                                <div class="row g-4">
 
-                                    <!-- Remarks -->
+                                    <!-- LEFT SECTION -->
                                     <div class="col-md-6">
 
-                                        <label for="remarks" class="form-label fw-bold">
-                                            Remarks
-                                        </label>
+                                        <!-- Remarks -->
+                                        <div class="mb-4">
 
-                                        <textarea id="remarks"
-                                                  name="remarks"
-                                                  class="form-control custom-textarea"
-                                                  rows="6"
-                                                  placeholder="Enter your remarks..."></textarea>
+                                            <label for="remarks" class="form-label fw-semibold">
+                                                Remarks
+                                            </label>
+
+                                            <textarea id="remarks"
+                                                      name="remarks"
+                                                      class="form-control custom-textarea"
+                                                      rows="5"
+                                                      placeholder="Enter your remarks..."></textarea>
+
+                                        </div>
+
+                                        <!-- Purchase Attachments Upload -->
+                                        @if (Model.workFlowStepCode == "Purchase")
+                                        {
+                                            <div class="purchase-upload-section">
+
+                                                <label for="purchaseAttachments"
+                                                       class="form-label fw-semibold">
+                                                    <i class="bi bi-paperclip me-1"></i>
+                                                    Select File
+                                                </label>
+
+                                                <input type="file"
+                                                       id="purchaseAttachments"
+                                                       name="PurchaseAttachments"
+                                                       class="form-control"
+                                                       accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                                                       multiple />
+
+                                                <small class="text-muted d-block mt-2">
+                                                    Allowed: PDF, Word, Excel, JPG, PNG
+                                                </small>
+
+                                            </div>
+                                        }
 
                                     </div>
 
 
-                                    <!-- Assigned Department -->
-                                    @if (Model.workFlowStepCode == "HOD_Initial"
-                                   || Model.workFlowStepCode == "Function_Head_Initial"
-                                   || Model.workFlowStepCode == "Director_SC_Initial"
-                                   || Model.workFlowStepCode == "Project_Director_Initial")
-                                    {
-                                        <div class="col-md-6">
+                                    <!-- RIGHT SECTION -->
+                                    <div class="col-md-6">
 
-                                            <label class="form-label">
-                                                Assigned Department
-                                                <span class="text-danger">*</span>
-                                            </label>
+                                        <!-- Assigned Department -->
+                                        @if (Model.workFlowStepCode == "HOD_Initial"
+                                       || Model.workFlowStepCode == "Function_Head_Initial"
+                                       || Model.workFlowStepCode == "Director_SC_Initial"
+                                       || Model.workFlowStepCode == "Project_Director_Initial")
+                                        {
+                                            <div class="mb-4">
 
-                                            <select id="assignedDept"
-                                                    name="assignedDept"
-                                                    asp-items="Model.Departments"
-                                                    class="form-select"
-                                                    multiple>
-                                                <option value="">-- Select Dept --</option>
-                                            </select>
+                                                <label class="form-label fw-semibold">
+                                                    Assigned Department
+                                                    <span class="text-danger">*</span>
+                                                </label>
 
-                                            <span id="assignedDeptError"
-                                                  class="text-danger"
-                                                  style="display:none;">
-                                                Please select at least one department.
-                                            </span>
+                                                <select id="assignedDept"
+                                                        name="assignedDept"
+                                                        asp-items="Model.Departments"
+                                                        class="form-select"
+                                                        multiple>
+                                                    <option value="">-- Select Dept --</option>
+                                                </select>
 
-                                        </div>
-                                    }
+                                                <span id="assignedDeptError"
+                                                      class="text-danger"
+                                                      style="display:none;">
+                                                    Please select at least one department.
+                                                </span>
+
+                                            </div>
+                                        }
 
 
-                                    <!-- Purchase Attachments -->
-                                    @if (Model.workFlowStepCode == "Purchase")
-                                    {
-                                        <div class="col-md-6">
+                                        <!-- Purchase Uploaded Files -->
+                                        @if (Model.workFlowStepCode == "Purchase")
+                                        {
+                                            <div class="uploaded-files-section">
 
-                                            <label class="form-label fw-bold">
-                                                Uploaded Files
-                                            </label>
+                                                <label class="form-label fw-semibold mb-2">
+                                                    <i class="bi bi-folder2-open me-1"></i>
+                                                    Uploaded Files
 
-                                            <div class="table-responsive">
+                                                    <span class="badge bg-primary ms-1">
+                                                        @(Model.AttachmentVm?.Count ?? 0)
+                                                    </span>
+                                                </label>
 
-                                                <table class="table table-bordered table-hover align-middle mb-0 table-sm"
-                                                       id="tblAttachments">
+                                                <div class="table-responsive">
 
-                                                    <thead class="table-light">
-                                                        <tr>
-                                                            <th class="d-none"></th>
-                                                            <th class="d-none"></th>
-                                                            <th>File Name</th>
-                                                            <th>Module Name</th>
-                                                            <th class="text-center" style="width:50px;">
-                                                                Action
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
+                                                    <table class="table table-bordered table-hover align-middle mb-0 table-sm"
+                                                           id="tblAttachments">
 
-                                                    <tbody id="attachmentTableBody">
+                                                        <thead>
+                                                            <tr>
+                                                                <th class="d-none"></th>
+                                                                <th class="d-none"></th>
+                                                                <th>File Name</th>
+                                                                <th>Module Name</th>
+                                                                <th class="text-center" style="width:55px;">
+                                                                    Action
+                                                                </th>
+                                                            </tr>
+                                                        </thead>
 
-                                                        @if (Model.AttachmentVm != null &&
-                                                       Model.AttachmentVm.Count > 0)
-                                                        {
-                                                            @foreach (var item in Model.AttachmentVm)
+                                                        <tbody id="attachmentTableBody">
+
+                                                            @if (Model.AttachmentVm != null &&
+                                                           Model.AttachmentVm.Count > 0)
                                                             {
-                                                                <tr>
-                                                                    <td class="d-none">
-                                                                        @item.AttachmentId
-                                                                    </td>
-                                                                    <td class="d-none">
-                                                                        @item.Cijid
-                                                                    </td>
-                                                                    <td>@item.FileName</td>
-                                                                    <td>@item.ModuleName</td>
-                                                                    <td class="text-center">
-                                                                        <a title="Download"
-                                                                           href="@Url.Action("DownloadAttachment", "CIJ", new { attachmentId = item.AttachmentId, cijId = item.Cijid })">
-                                                                            <i class="bi bi-download"></i>
-                                                                        </a>
+                                                                @foreach (var item in Model.AttachmentVm)
+                                                                {
+                                                                    <tr>
+                                                                        <td class="d-none">
+                                                                            @item.AttachmentId
+                                                                        </td>
+
+                                                                        <td class="d-none">
+                                                                            @item.Cijid
+                                                                        </td>
+
+                                                                        <td class="file-name-cell">
+                                                                            @item.FileName
+                                                                        </td>
+
+                                                                        <td>
+                                                                            @item.ModuleName
+                                                                        </td>
+
+                                                                        <td class="text-center">
+                                                                            <a title="Download"
+                                                                               class="attachment-download"
+                                                                               href="@Url.Action("DownloadAttachment", "CIJ", new { attachmentId = item.AttachmentId, cijId = item.Cijid })">
+
+                                                                                <i class="bi bi-download"></i>
+
+                                                                            </a>
+                                                                        </td>
+                                                                    </tr>
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                <tr id="noAttachmentRow">
+                                                                    <td colspan="3"
+                                                                        class="text-center text-muted py-3">
+
+                                                                        <i class="bi bi-file-earmark-arrow-up fs-4 d-block mb-2"></i>
+                                                                        No files uploaded.
+
                                                                     </td>
                                                                 </tr>
                                                             }
-                                                        }
-                                                        else
-                                                        {
-                                                            <tr id="noAttachmentRow">
-                                                                <td colspan="3"
-                                                                    class="text-center text-muted py-2">
-                                                                    <i class="bi bi-file-earmark-arrow-up fs-4 d-block mb-2"></i>
-                                                                    No files uploaded.
-                                                                </td>
-                                                            </tr>
-                                                        }
 
-                                                    </tbody>
+                                                        </tbody>
 
-                                                </table>
+                                                    </table>
+
+                                                </div>
 
                                             </div>
+                                        }
 
-                                        </div>
+                                    </div>
 
-                                        <div class="col-md-6 mt-3">
+                                </div>
 
-                                            <label for="purchaseAttachments"
-                                                   class="form-label fw-bold">
-                                                Select File
-                                            </label>
 
-                                            <input type="file"
-                                                   id="purchaseAttachments"
-                                                   name="PurchaseAttachments"
-                                                   class="form-control"
-                                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
-                                                   multiple />
+                                <!-- Information Message -->
+                                <div class="approval-info-message mt-4">
 
-                                            <small class="text-muted">
-                                                Allowed: PDF, Word, Excel, JPG, PNG
-                                            </small>
+                                    <i class="bi bi-info-circle-fill me-2"></i>
 
-                                        </div>
-                                    }
+                                    <span>
+                                        You can either approve the request or send it
+                                        for clarification (Query) to the relevant role.
+                                    </span>
 
                                 </div>
 
 
                                 <!-- Action Buttons -->
-                                <div class="d-flex justify-content-end gap-2 mt-4 flex-wrap">
+                                <div class="approval-action-footer">
 
-                                    <a asp-action="MyApproval"
-                                       class="btn btn-secondary">
+                                    <div class="d-flex justify-content-end gap-2 flex-wrap">
 
-                                        <i class="bi bi-x-circle me-1"></i>
-                                        Cancel
-                                    </a>
+                                        <a asp-action="MyApproval"
+                                           class="btn btn-secondary action-btn">
 
-                                    @if (Model.CanQuery)
-                                    {
-                                        <button type="button"
-                                                class="btn btn-warning"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#queryModal">
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Cancel
 
-                                            <i class="bi bi-question-circle me-1"></i>
-                                            Send Query
-                                        </button>
-                                    }
+                                        </a>
 
-                                    @if (Model.CanReject)
-                                    {
+                                        @if (Model.CanQuery)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-warning action-btn"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#queryModal">
+
+                                                <i class="bi bi-question-circle me-1"></i>
+                                                Send Query
+
+                                            </button>
+                                        }
+
+                                        @if (Model.CanReject)
+                                        {
+                                            <button type="submit"
+                                                    value="Reject"
+                                                    formaction="@Url.Action("RejectWorkFlow", "WorkFlow")"
+                                                    class="btn btn-danger action-btn"
+                                                    data-action="Reject"
+                                                    data-item-type="@Model.ItemTypeName?.Trim()"
+                                                    data-workflow-step="@Model.workFlowStepCode"
+                                                    onclick="return validateReject(this);">
+
+                                                <i class="bi bi-x-lg me-1"></i>
+                                                Reject
+
+                                            </button>
+                                        }
+
                                         <button type="submit"
-                                                value="Reject"
-                                                formaction="@Url.Action("RejectWorkFlow", "WorkFlow")"
-                                                class="btn btn-danger"
-                                                data-action="Reject"
-                                                data-item-type="@Model.ItemTypeName?.Trim()"
-                                                data-workflow-step="@Model.workFlowStepCode"
-                                                onclick="return validateReject(this);">
+                                                value="Approve"
+                                                formaction="@Url.Action("WorkFlowApproval", "WorkFlow")"
+                                                class="btn btn-success action-btn"
+                                                onclick='return validateApprove(@Json.Serialize(Model.ItemTypeName.Trim()), @Json.Serialize(Model.workFlowStepCode));'>
 
-                                            <i class="bi bi-x-lg me-1"></i>
-                                            Reject
+                                            <i class="bi bi-check-lg me-1"></i>
+                                            Approve
+
                                         </button>
-                                    }
 
-                                    <button type="submit"
-                                            value="Approve"
-                                            formaction="@Url.Action("WorkFlowApproval", "WorkFlow")"
-                                            class="btn btn-success"
-                                            onclick='return validateApprove(@Json.Serialize(Model.ItemTypeName.Trim()), @Json.Serialize(Model.workFlowStepCode));'>
-
-                                        <i class="bi bi-check-lg me-1"></i>
-                                        Approve
-                                    </button>
+                                    </div>
 
                                 </div>
 
@@ -411,6 +467,7 @@
                     </div>
 
                 </div>
+
             }
 
         </div>
@@ -751,5 +808,149 @@
         padding-top: 10px;
     }
 
+
+    /* Approval Action Card */
+    .approval-action-card {
+        border: 1px solid #dee2e6;
+        border-radius: 9px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    /* Header */
+    .approval-action-header {
+        background: #fff8e6;
+        border-bottom: 1px solid #ffe3a3;
+        border-top: 3px solid #ffc107;
+        padding: 15px 20px;
+    }
+
+        .approval-action-header .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #343a40;
+        }
+
+    /* Form controls */
+    .approval-action-card .form-label {
+        font-size: 14px;
+        color: #343a40;
+        margin-bottom: 8px;
+    }
+
+    .approval-action-card .form-control,
+    .approval-action-card .form-select {
+        border-radius: 8px;
+        border: 1px solid #ced4da;
+        font-size: 14px;
+    }
+
+        .approval-action-card .form-control:focus,
+        .approval-action-card .form-select:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgba(13,110,253,.12);
+        }
+
+    .approval-action-card .custom-textarea {
+        min-height: 125px;
+        resize: vertical;
+        padding: 12px;
+    }
+
+    /* Purchase upload */
+    .purchase-upload-section {
+        margin-top: 5px;
+    }
+
+        .purchase-upload-section input[type="file"] {
+            height: 40px;
+            padding: 6px 10px;
+        }
+
+    /* Uploaded files */
+    .uploaded-files-section {
+        height: 100%;
+    }
+
+    #tblAttachments {
+        font-size: 13px;
+        border-color: #dee2e6;
+    }
+
+        #tblAttachments thead th {
+            background: #0d6efd;
+            color: #fff;
+            font-weight: 600;
+            white-space: nowrap;
+            border-color: #dee2e6;
+        }
+
+        #tblAttachments tbody td {
+            padding: 9px 8px;
+            vertical-align: middle;
+        }
+
+        #tblAttachments .file-name-cell {
+            max-width: 230px;
+            overflow-wrap: anywhere;
+        }
+
+    .attachment-download {
+        color: #0d6efd;
+        font-size: 16px;
+        text-decoration: none;
+    }
+
+        .attachment-download:hover {
+            color: #084298;
+        }
+
+    /* Information message */
+    .approval-info-message {
+        display: flex;
+        align-items: flex-start;
+        background: #e7f1ff;
+        border: 1px solid #cfe2ff;
+        color: #084298;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+        .approval-info-message i {
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+    /* Footer */
+    .approval-action-footer {
+        border-top: 1px solid #e9ecef;
+        margin-top: 20px;
+        padding-top: 18px;
+    }
+
+        .approval-action-footer .action-btn {
+            min-width: 105px;
+            padding: 9px 17px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+    /* Responsive */
+    @@media (max-width: 767px) {
+        .approval-action-card .card-body {
+            padding: 16px !important;
+        }
+
+        .approval-action-footer .action-btn {
+            flex: 1;
+        }
+
+        .approval-info-message {
+            font-size: 12px;
+        }
+    }
 
 </style>

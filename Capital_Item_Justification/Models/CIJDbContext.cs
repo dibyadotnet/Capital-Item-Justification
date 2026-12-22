@@ -61,6 +61,7 @@ public partial class CIJDbContext : IdentityDbContext<ApplicationUser, Applicati
     public virtual DbSet<CijUserRoleAssignment> CijUserRoleAssignments { get; set; }
 
     public DbSet<CIJDetailedReportViewModel> CIJDetailedReports { get; set; }
+    public virtual DbSet<CijNotification> CijNotifications { get; set; }
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.UseSqlServer("Name=ConnectionStrings:CIJConnection");
 
@@ -78,6 +79,14 @@ public partial class CIJDbContext : IdentityDbContext<ApplicationUser, Applicati
         modelBuilder.Entity<EmailViewModel>().HasNoKey();
         modelBuilder.Entity<UpcomingRequestsViewModel>().HasNoKey();
         modelBuilder.Entity<CIJDetailedReportViewModel>().HasNoKey();
+
+        modelBuilder.Entity<CijNotification>(entity =>
+        {
+            entity.HasKey(e => e.NotificationId).HasName("PK__CIJ_Noti__20CF2E129783790D");
+
+            entity.Property(e => e.CreatedOn).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.NotificationStatus).HasDefaultValue("Pending");
+        });
 
         modelBuilder.Entity<CijUserRoleAssignment>(entity =>
         {

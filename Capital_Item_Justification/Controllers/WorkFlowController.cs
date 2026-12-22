@@ -287,7 +287,7 @@ namespace Capital_Item_Justification.Controllers
                 {
                     Value = x.ApprovalId.ToString(),
                     Text = x.RoleName
-                }).ToList();
+                }).OrderBy(a=>a.Value).ToList();
 
                 List<string> workflowStepItem = new List<string>() { "HOD_Initial", "Function_Head_Initial" };
                 if (vm != null)
