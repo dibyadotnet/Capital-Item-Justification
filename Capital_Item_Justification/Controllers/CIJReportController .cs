@@ -39,11 +39,11 @@ public class CIJReportController : Controller
             ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName");
             ViewBag.ItemTypes = new SelectList(await _cijService.GetItemType(),"ItemTypeId","ItemTypeCode");
             ViewBag.CostCenters = new SelectList(await _cijService.GetCostCenter(),"CostCenterId","CostCenterName");
-
-            //ViewBag.ItemTypeId = itemTypeId;
-            //ViewBag.CostCenterId = costCenterId;
-
             var data = await _reportService.GetDetailedReportAsync(filter);
+            if (workingRoleName == "HOD")
+            {
+                data = data.Where(a => a.RequestDepartmentId == workingDepartmentId && a.LocationId == workingLocationId).ToList();
+            }
             var totalRecords = data.Count();
             List<CIJDetailedReportViewModel> reportsData = data.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             var totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
@@ -89,7 +89,10 @@ public class CIJReportController : Controller
             ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName", filter.DepartmentId);
             ViewBag.ItemTypes = new SelectList(await _cijService.GetItemType(), "ItemTypeId", "ItemTypeName",filter.ItemTypeId);
             ViewBag.CostCenters = new SelectList(await _cijService.GetCostCenter(), "CostCenterId", "CostCenterName",filter.CostCenterId);
-
+            if (workingRoleName == "HOD")
+            {
+                data = data.Where(a => a.RequestDepartmentId == workingDepartmentId && a.LocationId == workingLocationId).ToList();
+            }
             var totalRecords = data.Count();
             List<CIJDetailedReportViewModel> reportsData = data.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             var totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
@@ -117,8 +120,6 @@ public class CIJReportController : Controller
     }
 
     [HttpGet]
-
-    [HttpGet]
     public async Task<IActionResult> ExportExcel([FromQuery] CIJReportFilterViewModel filter)
     {
         try
@@ -139,7 +140,9 @@ public class CIJReportController : Controller
             {
                 var departmentsList = await _cijService.GetDepartment();
                 string? workingDepartmentName = departmentsList.Where(a => a.DepartmentId == workingDepartmentId).Select(a => a.DepartmentName).FirstOrDefault();
-                filteredData = data.AsEnumerable().Where(row => row.Field<string>("DepartmentName") == workingDepartmentName);
+                var locationsList = await _cijService.GetLocation();
+                string? workingLocationName = locationsList.Where(a => a.LocationId == workingLocationId).Select(a => a.LocationName).FirstOrDefault();
+                filteredData = data.AsEnumerable().Where(row => row.Field<string>("DepartmentName") == workingDepartmentName && row.Field<string>("LocationName") == workingLocationName);
             }
 
             //    var filteredData = dataTable.AsEnumerable().Where(row => !dataTable.Columns.Cast<DataColumn>()

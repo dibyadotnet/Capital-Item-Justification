@@ -1214,14 +1214,19 @@ namespace Capital_Item_Justification.Repository
             else if (currentStep.StepCode.Equals("FINANCE", StringComparison.OrdinalIgnoreCase))
             {
                 //12-Dec-2026
-                var hodApprovalLimit = await (from budget in _context.CijRoleBudgetLimits
-                                              join role in _context.Roles
-                                            on budget.RoleId equals role.Id
-                                              where role.Name == "HOD"
-                                             && role.IsActive == true
-                                             && budget.IsActive == true
-                                             && (budget.DepartmentId == cijRequest.RequestDepartmentId || budget.DepartmentId == null)
-                                              select budget).FirstOrDefaultAsync();
+                var hodApprovalLimit = await (
+                                    from budget in _context.CijRoleBudgetLimits
+                                    join role in _context.Roles
+                                        on budget.RoleId equals role.Id
+                                    where role.Name == "HOD"
+                                        && role.IsActive
+                                        && budget.IsActive
+                                        && (budget.DepartmentId == cijRequest.RequestDepartmentId
+                                            || budget.DepartmentId == null)
+                                    orderby budget.DepartmentId == cijRequest.RequestDepartmentId ? 0 : 1
+                                    select budget
+                                ).FirstOrDefaultAsync();
+
                 if (hodApprovalLimit == null)
                 {
                     throw new InvalidOperationException("Budget Limit is not configured for HOD Role.");
