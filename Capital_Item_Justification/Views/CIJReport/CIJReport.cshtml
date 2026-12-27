@@ -284,25 +284,33 @@
 
                     return;
                 }
+                var departmentId = $("#DepartmentId").val();
+                var locationId = $("#LocationId").val();
+                var itemTypeId = $("#ItemTypeId").val();
+                var costCenterId = $("#CostCenterId").val();
 
-                var params = $.param({
+                var url = '@Url.Action("ExportExcel", "CIJReport")';
+                var params = new URLSearchParams();
 
-                    departmentId: $("#DepartmentId").val(),
+                if (departmentId)
+                    params.append("DepartmentId", departmentId);
 
-                    locationId: $("#LocationId").val(),
+                if (locationId)
+                    params.append("LocationId", locationId);
 
-                    itemTypeId: $("#ItemTypeId").val(),
+                if (itemTypeId)
+                    params.append("ItemTypeId", itemTypeId);
 
-                    costCenterId: $("#CostCenterId").val(),
+                if (costCenterId)
+                    params.append("CostCenterId", costCenterId);
 
-                    fromDate: fromDate,
+                if (fromDate)
+                    params.append("FromDate", fromDate);
 
-                    toDate: toDate
+                if (toDate)
+                    params.append("ToDate", toDate);
 
-                });
-
-                window.location.href =
-                    '/CIJReport/ExportExcel?' + params;
+                window.location.href = url + "?" + params.toString();
 
             });
 
