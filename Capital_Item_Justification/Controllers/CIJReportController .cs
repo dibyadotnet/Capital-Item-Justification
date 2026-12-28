@@ -87,8 +87,10 @@ public class CIJReportController : Controller
             var locationList = await _cijService.GetLocation();
             ViewBag.Locations = new SelectList(locationList, "LocationId", "LocationName", filter.LocationId);
             ViewBag.Departments = new SelectList(departmentsList, "DepartmentId", "DepartmentName", filter.DepartmentId);
-            ViewBag.ItemTypes = new SelectList(await _cijService.GetItemType(), "ItemTypeId", "ItemTypeName",filter.ItemTypeId);
+            ViewBag.ItemTypes = new SelectList(await _cijService.GetItemType(), "ItemTypeId", "ItemTypeCode", filter.ItemTypeId);
             ViewBag.CostCenters = new SelectList(await _cijService.GetCostCenter(), "CostCenterId", "CostCenterName",filter.CostCenterId);
+            ViewBag.FromDate = filter.FromDate?.ToString("yyyy-MM-dd");
+            ViewBag.ToDate = filter.ToDate?.ToString("yyyy-MM-dd");
             if (workingRoleName == "HOD")
             {
                 data = data.Where(a => a.RequestDepartmentId == workingDepartmentId && a.LocationId == workingLocationId).ToList();

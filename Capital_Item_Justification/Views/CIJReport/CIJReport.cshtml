@@ -32,77 +32,40 @@
                 <div class="col-md-3">
                     <label class="form-label">Department</label>
 
-                    <select id="DepartmentId"
-                            name="departmentId"
-                            class="form-select">
-
-                        <option value="">All Departments</option>
-
-                        @foreach (var item in ViewBag.Departments)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(item.Value == ViewBag.DepartmentId?.ToString())">
-                                @item.Text
-                            </option>
-                        }
-                    </select>
+                        <select asp-for="DepartmentId"
+                                asp-items="ViewBag.Departments"
+                                class="form-select">
+                            <option value="">All Departments</option>
+                        </select>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Location</label>
 
-                    <select id="LocationId"
-                            name="locationId"
-                            class="form-select">
-
-                        <option value="">All Locations</option>
-
-                        @foreach (var item in ViewBag.Locations)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(item.Value == ViewBag.LocationId?.ToString())">
-                                @item.Text
-                            </option>
-                        }
-                    </select>
+                        <select asp-for="LocationId"
+                                asp-items="ViewBag.Locations"
+                                class="form-select">
+                            <option value="">All Locations</option>
+                        </select>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Item Type</label>
-
-                    <select id="ItemTypeId"
-                            name="itemTypeId"
-                            class="form-select">
-
-                        <option value="">All Item Types</option>
-
-                        @foreach (var item in ViewBag.ItemTypes)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(item.Value == ViewBag.ItemTypeId?.ToString())">
-                                @item.Text
-                            </option>
-                        }
-                    </select>
+                        <select asp-for="ItemTypeId"
+                                asp-items="ViewBag.ItemTypes"
+                                class="form-select">
+                            <option value="">All Item Types</option>
+                        </select>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Cost Center</label>
 
-                    <select id="CostCenterId"
-                            name="costCenterId"
-                            class="form-select">
-
-                        <option value="">All Cost Centers</option>
-
-                        @foreach (var item in ViewBag.CostCenters)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(item.Value == ViewBag.CostCenterId?.ToString())">
-                                @item.Text
-                            </option>
-                        }
-                    </select>
+                        <select asp-for="CostCenterId"
+                                asp-items="ViewBag.CostCenters"
+                                class="form-select">
+                            <option value="">All Cost Centers</option>
+                        </select>
                 </div>
 
             </div>
@@ -110,25 +73,23 @@
             <!-- Second Row: Dates, Actions and Page Size -->
                 <div class="row g-3 align-items-end mb-2">
 
-                <div class="col-md-3">
-                    <label class="form-label">From Date</label>
+                    <div class="col-md-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date"
+                               id="FromDate"
+                               name="FromDate"
+                               value="@ViewBag.FromDate"
+                               class="form-control" />
+                    </div>
 
-                    <input type="date"
-                           id="FromDate"
-                           name="fromDate"
-                           value="@ViewBag.FromDate"
-                           class="form-control" />
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label">To Date</label>
-
-                    <input type="date"
-                           id="ToDate"
-                           name="toDate"
-                           value="@ViewBag.ToDate"
-                           class="form-control" />
-                </div>
+                    <div class="col-md-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date"
+                               id="ToDate"
+                               name="ToDate"
+                               value="@ViewBag.ToDate"
+                               class="form-control" />
+                    </div>
 
                 <div class="col-md-3">
                     <div>
